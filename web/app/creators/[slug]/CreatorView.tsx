@@ -12,10 +12,12 @@ import {
   RecentActivity,
 } from "@/components/ProjectBits";
 import StartBox from "@/components/StartBox";
+import { fetchJson } from "@/lib/client-data";
 import { CHANNEL_LABELS, NICHE_LABELS, REFUND_RISK_LABELS } from "@/lib/labels";
 import { rankCreators } from "@/lib/match";
+import { buildCreatorsFromPublicProfiles } from "@/lib/public-creator-adapter";
 import { EMPTY_PROFILE, loadProfile, saveProfile } from "@/lib/profile-store";
-import type { Campaign, CampaignFilterProfile, Creator } from "@/lib/types";
+import type { Campaign, CampaignFilterProfile, Creator, PublicCreator } from "@/lib/types";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -30,6 +32,7 @@ export default function CreatorView() {
   const params = useParams<{ slug: string }>();
   const slug = decodeURIComponent(params.slug ?? "").toLowerCase();
   const [creator, setCreator] = useState<Creator | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [profile, setProfile] = useState<CampaignFilterProfile>(EMPTY_PROFILE);
 
@@ -37,14 +40,18 @@ export default function CreatorView() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage only exists after mount; reading it here keeps the server HTML identical
     setProfile(loadProfile());
     Promise.all([
-      fetch("/data/creators.json").then((r) => r.json()),
-      fetch("/data/campaigns.json").then((r) => r.json()),
+      fetchJson<PublicCreator[]>("/data/public-creators.json").then(buildCreatorsFromPublicProfiles),
+      fetchJson<Campaign[]>("/data/campaigns.json"),
     ])
       .then(([allCreators, allCampaigns]: [Creator[], Campaign[]]) => {
+        setLoadError(false);
         setCreator(allCreators.find((c) => c.slug.toLowerCase() === slug) ?? null);
         setCampaigns(allCampaigns);
       })
-      .catch(() => setCreator(null));
+      .catch((error: unknown) => {
+        console.error("Failed to load creator detail data:", error);
+        setLoadError(true);
+      });
   }, [slug]);
 
   const activeCampaign = useMemo(
@@ -64,6 +71,17 @@ export default function CreatorView() {
     return fallbackResult ?? null;
   }, [creator, profile, activeCampaign]);
 
+  if (loadError) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-3 px-4 py-8">
+        <p role="alert">Não foi possível carregar os dados do creator. Atualize a página para tentar novamente.</p>
+        <Link href="/" className="underline">
+          ← Voltar para a curadoria
+        </Link>
+      </main>
+    );
+  }
+
   if (creator === undefined) {
     return <main className="mx-auto max-w-3xl px-4 py-8 text-muted">Carregando ficha do creator…</main>;
   }
@@ -71,7 +89,7 @@ export default function CreatorView() {
   if (creator === null || !ranked) {
     return (
       <main className="mx-auto max-w-3xl space-y-3 px-4 py-8">
-        <p>Creator &quot;{slug}&quot; não encontrado no catálogo simulado do YouShop Creator Match.</p>
+        <p>Creator &quot;{slug}&quot; não encontrado no diretório público.</p>
         <Link href="/" className="underline">
           ← Voltar para a curadoria
         </Link>
@@ -88,7 +106,7 @@ export default function CreatorView() {
           ← Voltar para os matches
         </Link>
         <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs text-muted">
-          Perfil simulado · YouShop 2027
+          Perfil público · Indicadores simulados
         </span>
       </div>
 
@@ -98,16 +116,50 @@ export default function CreatorView() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight">
-                {creator.name}
+                {creator.instagramProfile ? (
+                  <a
+                    href={creator.instagramProfile.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {creator.name}
+                  </a>
+                ) : (
+                  creator.name
+                )}
               </h1>
               <p className="text-sm text-muted">
-                {creator.handle} · {creator.city} · {fmtFollowers(creator.followers)} seguidores
+                {creator.instagramProfile ? (
+                  <a
+                    href={creator.instagramProfile.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    {creator.instagramProfile.handle}
+                  </a>
+                ) : (
+                  creator.handle
+                )}
+                {" · "}
+                {creator.city} · {fmtFollowers(creator.followers)} seguidores (simulados)
               </p>
             </div>
             <ComplianceBadge creator={creator} />
           </div>
 
           <p className="text-base leading-relaxed sm:text-lg">{creator.summary}</p>
+          {creator.instagramProfile && (
+            <a
+              href={creator.instagramProfile.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+            >
+              Abrir {creator.instagramProfile.handle} no Instagram ↗
+            </a>
+          )}
           <p className="text-sm text-muted">
             <strong className="font-medium text-foreground">Público predominante:</strong>{" "}
             {creator.audienceProfile}

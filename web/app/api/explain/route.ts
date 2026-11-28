@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
   const creator = getCreator(body.slug.trim());
   if (!creator) {
-    return fail(404, "not_found", `Creator "${body.slug}" não encontrado no catálogo simulado.`);
+    return fail(404, "not_found", `Creator "${body.slug}" não encontrado no diretório público.`);
   }
 
   if (process.env.GEMINI_API_KEY?.trim()) {

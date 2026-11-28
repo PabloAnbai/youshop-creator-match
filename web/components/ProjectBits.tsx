@@ -56,7 +56,7 @@ export function BigNumbers({ creator: c, full = false }: { creator: Creator; ful
   const items: { value: string; label: string; highlightClass?: string }[] = [
     {
       value: `${c.engagementRate.toFixed(1).replace(".", ",")}%`,
-      label: "taxa de engajamento",
+      label: "taxa de engajamento (simulada)",
     },
     {
       value: `~${c.avgMonthlySales}/mês`,
@@ -64,7 +64,7 @@ export function BigNumbers({ creator: c, full = false }: { creator: Creator; ful
     },
     {
       value: risk.label.replace("Risco ", "").replace(" de estorno", ""),
-      label: "risco de estorno / chargeback",
+      label: "risco de estorno / chargeback (simulado)",
       highlightClass: risk.className,
     },
   ];
@@ -73,15 +73,15 @@ export function BigNumbers({ creator: c, full = false }: { creator: Creator; ful
     items.push(
       {
         value: fmtFollowers(c.followers),
-        label: "seguidores totais estimados",
+        label: "seguidores totais simulados",
       },
       {
         value: `${c.recentPerformance.approvalRate}%`,
-        label: "aprovação de pedidos (90d)",
+        label: "aprovação de pedidos (simulada)",
       },
       {
         value: `R$ ${c.recentPerformance.avgTicketBrl}`,
-        label: "ticket médio convertido",
+        label: "ticket médio convertido (simulado)",
       },
     );
   }

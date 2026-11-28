@@ -1,0 +1,407 @@
+[
+  {
+    "slug": "juliette-instagram",
+    "name": "Juliette",
+    "instagramProfile": { "handle": "@juliette", "url": "https://www.instagram.com/juliette/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "instagram", "handle": "@juliette", "url": "https://www.instagram.com/juliette/" }],
+    "sourceUrl": "https://www.instagram.com/juliette/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "anitta-instagram",
+    "name": "Anitta",
+    "instagramProfile": { "handle": "@anitta", "url": "https://www.instagram.com/anitta/" },
+    "category": "Música",
+    "profiles": [{ "platform": "instagram", "handle": "@anitta", "url": "https://www.instagram.com/anitta/" }],
+    "sourceUrl": "https://www.instagram.com/anitta/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "virginia-fonseca-instagram",
+    "name": "Virginia Fonseca",
+    "instagramProfile": { "handle": "@virginia", "url": "https://www.instagram.com/virginia/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "instagram", "handle": "@virginia", "url": "https://www.instagram.com/virginia/" }],
+    "sourceUrl": "https://www.instagram.com/virginia/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "maisa-instagram",
+    "name": "Maisa",
+    "instagramProfile": { "handle": "@maisa", "url": "https://www.instagram.com/maisa/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "instagram", "handle": "@maisa", "url": "https://www.instagram.com/maisa/" }],
+    "sourceUrl": "https://www.instagram.com/maisa/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "niina-secrets-instagram",
+    "name": "Niina Secrets",
+    "instagramProfile": { "handle": "@niinasecrets", "url": "https://www.instagram.com/niinasecrets/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "instagram", "handle": "@niinasecrets", "url": "https://www.instagram.com/niinasecrets/" }],
+    "sourceUrl": "https://www.instagram.com/niinasecrets/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "bruna-tavares-instagram",
+    "name": "Bruna Tavares",
+    "instagramProfile": { "handle": "@brunatavares", "url": "https://www.instagram.com/brunatavares/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "instagram", "handle": "@brunatavares", "url": "https://www.instagram.com/brunatavares/" }],
+    "sourceUrl": "https://www.instagram.com/brunatavares/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "camilla-de-lucas-instagram",
+    "name": "Camilla de Lucas",
+    "instagramProfile": { "handle": "@camilladelucas", "url": "https://www.instagram.com/camilladelucas/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "instagram", "handle": "@camilladelucas", "url": "https://www.instagram.com/camilladelucas/" }],
+    "sourceUrl": "https://www.instagram.com/camilladelucas/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "foquinha-instagram",
+    "name": "Foquinha",
+    "instagramProfile": { "handle": "@foquinha", "url": "https://www.instagram.com/foquinha/" },
+    "category": "Cultura pop",
+    "profiles": [{ "platform": "instagram", "handle": "@foquinha", "url": "https://www.instagram.com/foquinha/" }],
+    "sourceUrl": "https://www.instagram.com/foquinha/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "mari-maria-instagram",
+    "name": "Mari Maria",
+    "instagramProfile": { "handle": "@marimaria", "url": "https://www.instagram.com/marimaria/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "instagram", "handle": "@marimaria", "url": "https://www.instagram.com/marimaria/" }],
+    "sourceUrl": "https://www.instagram.com/marimaria/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "taciele-alcolea-instagram",
+    "name": "Taci Alcolea",
+    "instagramProfile": { "handle": "@tacielealcolea", "url": "https://www.instagram.com/tacielealcolea/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "instagram", "handle": "@tacielealcolea", "url": "https://www.instagram.com/tacielealcolea/" }],
+    "sourceUrl": "https://www.instagram.com/tacielealcolea/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "thaynara-og-instagram",
+    "name": "Thaynara OG",
+    "instagramProfile": { "handle": "@thaynaraog", "url": "https://www.instagram.com/thaynaraog/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "instagram", "handle": "@thaynaraog", "url": "https://www.instagram.com/thaynaraog/" }],
+    "sourceUrl": "https://www.instagram.com/thaynaraog/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "flavia-pavanelli-instagram",
+    "name": "Flávia Pavanelli",
+    "instagramProfile": { "handle": "@flavia_pavanelli", "url": "https://www.instagram.com/flavia_pavanelli/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "instagram", "handle": "@flavia_pavanelli", "url": "https://www.instagram.com/flavia_pavanelli/" }],
+    "sourceUrl": "https://www.instagram.com/flavia_pavanelli/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "whindersson-nunes-instagram",
+    "name": "Whindersson Nunes",
+    "instagramProfile": { "handle": "@whinderssonnunes", "url": "https://www.instagram.com/whinderssonnunes/" },
+    "category": "Comédia",
+    "profiles": [{ "platform": "instagram", "handle": "@whinderssonnunes", "url": "https://www.instagram.com/whinderssonnunes/" }],
+    "sourceUrl": "https://www.instagram.com/whinderssonnunes/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "rafael-portugal-instagram",
+    "name": "Rafael Portugal",
+    "instagramProfile": { "handle": "@rafaelportugal", "url": "https://www.instagram.com/rafaelportugal/" },
+    "category": "Comédia",
+    "profiles": [{ "platform": "instagram", "handle": "@rafaelportugal", "url": "https://www.instagram.com/rafaelportugal/" }],
+    "sourceUrl": "https://www.instagram.com/rafaelportugal/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "paula-fernandes-instagram",
+    "name": "Paula Fernandes",
+    "instagramProfile": { "handle": "@paulamfernandes", "url": "https://www.instagram.com/paulamfernandes/" },
+    "category": "Música",
+    "profiles": [{ "platform": "instagram", "handle": "@paulamfernandes", "url": "https://www.instagram.com/paulamfernandes/" }],
+    "sourceUrl": "https://www.instagram.com/paulamfernandes/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "virginia-fonseca-tiktok",
+    "name": "Virginia Fonseca",
+    "instagramProfile": { "handle": "@virginia", "url": "https://www.instagram.com/virginia/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "tiktok", "handle": "@virginiafonseca", "url": "https://www.tiktok.com/@virginiafonseca/" }],
+    "sourceUrl": "https://www.tiktok.com/@virginiafonseca/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "whindersson-nunes-tiktok",
+    "name": "Whindersson Nunes",
+    "instagramProfile": { "handle": "@whinderssonnunes", "url": "https://www.instagram.com/whinderssonnunes/" },
+    "category": "Comédia",
+    "profiles": [{ "platform": "tiktok", "handle": "@whinderssonnunes", "url": "https://www.tiktok.com/@whinderssonnunes/" }],
+    "sourceUrl": "https://www.tiktok.com/@whinderssonnunes/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "anitta-tiktok",
+    "name": "Anitta",
+    "instagramProfile": { "handle": "@anitta", "url": "https://www.instagram.com/anitta/" },
+    "category": "Música",
+    "profiles": [{ "platform": "tiktok", "handle": "@anitta", "url": "https://www.tiktok.com/@anitta/" }],
+    "sourceUrl": "https://www.tiktok.com/@anitta/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "juliette-tiktok",
+    "name": "Juliette",
+    "instagramProfile": { "handle": "@juliette", "url": "https://www.instagram.com/juliette/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "tiktok", "handle": "@juliette", "url": "https://www.tiktok.com/@juliette/" }],
+    "sourceUrl": "https://www.tiktok.com/@juliette/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "maisa-tiktok",
+    "name": "Maisa",
+    "instagramProfile": { "handle": "@maisa", "url": "https://www.instagram.com/maisa/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "tiktok", "handle": "@maisa", "url": "https://www.tiktok.com/@maisa/" }],
+    "sourceUrl": "https://www.tiktok.com/@maisa/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "niina-secrets-tiktok",
+    "name": "Niina Secrets",
+    "instagramProfile": { "handle": "@niinasecrets", "url": "https://www.instagram.com/niinasecrets/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "tiktok", "handle": "@niinasecrets", "url": "https://www.tiktok.com/@niinasecrets/" }],
+    "sourceUrl": "https://www.tiktok.com/@niinasecrets/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "bruna-tavares-tiktok",
+    "name": "Bruna Tavares",
+    "instagramProfile": { "handle": "@brunatavares", "url": "https://www.instagram.com/brunatavares/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "tiktok", "handle": "@brunatavares", "url": "https://www.tiktok.com/@brunatavares/" }],
+    "sourceUrl": "https://www.tiktok.com/@brunatavares/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "camilla-de-lucas-tiktok",
+    "name": "Camilla de Lucas",
+    "instagramProfile": { "handle": "@camilladelucas", "url": "https://www.instagram.com/camilladelucas/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "tiktok", "handle": "@camilladelucas", "url": "https://www.tiktok.com/@camilladelucas/" }],
+    "sourceUrl": "https://www.tiktok.com/@camilladelucas/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "foquinha-tiktok",
+    "name": "Foquinha",
+    "instagramProfile": { "handle": "@foquinha", "url": "https://www.instagram.com/foquinha/" },
+    "category": "Cultura pop",
+    "profiles": [{ "platform": "tiktok", "handle": "@foquinha", "url": "https://www.tiktok.com/@foquinha/" }],
+    "sourceUrl": "https://www.tiktok.com/@foquinha/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "mari-maria-tiktok",
+    "name": "Mari Maria",
+    "instagramProfile": { "handle": "@marimaria", "url": "https://www.instagram.com/marimaria/" },
+    "category": "Beleza",
+    "profiles": [{ "platform": "tiktok", "handle": "@marimaria", "url": "https://www.tiktok.com/@marimaria/" }],
+    "sourceUrl": "https://www.tiktok.com/@marimaria/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "taciele-alcolea-tiktok",
+    "name": "Taci Alcolea",
+    "instagramProfile": { "handle": "@tacielealcolea", "url": "https://www.instagram.com/tacielealcolea/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "tiktok", "handle": "@tacielealcolea", "url": "https://www.tiktok.com/@tacielealcolea/" }],
+    "sourceUrl": "https://www.tiktok.com/@tacielealcolea/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "thaynara-og-tiktok",
+    "name": "Thaynara OG",
+    "instagramProfile": { "handle": "@thaynaraog", "url": "https://www.instagram.com/thaynaraog/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "tiktok", "handle": "@thaynaraog", "url": "https://www.tiktok.com/@thaynaraog/" }],
+    "sourceUrl": "https://www.tiktok.com/@thaynaraog/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "flavia-pavanelli-tiktok",
+    "name": "Flávia Pavanelli",
+    "instagramProfile": { "handle": "@flavia_pavanelli", "url": "https://www.instagram.com/flavia_pavanelli/" },
+    "category": "Lifestyle",
+    "profiles": [{ "platform": "tiktok", "handle": "@flavia_pavanelli", "url": "https://www.tiktok.com/@flavia_pavanelli/" }],
+    "sourceUrl": "https://www.tiktok.com/@flavia_pavanelli/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "rafael-portugal-tiktok",
+    "name": "Rafael Portugal",
+    "instagramProfile": { "handle": "@rafaelportugal", "url": "https://www.instagram.com/rafaelportugal/" },
+    "category": "Comédia",
+    "profiles": [{ "platform": "tiktok", "handle": "@rafaelportugal", "url": "https://www.tiktok.com/@rafaelportugal/" }],
+    "sourceUrl": "https://www.tiktok.com/@rafaelportugal/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "felipe-neto-tiktok",
+    "name": "Felipe Neto",
+    "instagramProfile": { "handle": "@felipeneto", "url": "https://www.instagram.com/felipeneto/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "tiktok", "handle": "@felipeneto", "url": "https://www.tiktok.com/@felipeneto/" }],
+    "sourceUrl": "https://www.tiktok.com/@felipeneto/",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "manual-do-mundo-youtube",
+    "name": "Manual do Mundo",
+    "instagramProfile": { "handle": "@manualdomundo", "url": "https://www.instagram.com/manualdomundo/" },
+    "category": "Ciência e educação",
+    "profiles": [{ "platform": "youtube", "handle": "@ManualdoMundo", "url": "https://www.youtube.com/@ManualdoMundo" }],
+    "sourceUrl": "https://www.youtube.com/@ManualdoMundo",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "nath-financas-youtube",
+    "name": "Nath Finanças",
+    "instagramProfile": { "handle": "@nathfinancas", "url": "https://www.instagram.com/nathfinancas/" },
+    "category": "Finanças",
+    "profiles": [{ "platform": "youtube", "handle": "@NathFinancas", "url": "https://www.youtube.com/@NathFinancas" }],
+    "sourceUrl": "https://www.youtube.com/@NathFinancas",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "canal-canalha-youtube",
+    "name": "Canal Canalha",
+    "instagramProfile": { "handle": "@cocielo", "url": "https://www.instagram.com/cocielo/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@CanalCanalha", "url": "https://www.youtube.com/@CanalCanalha" }],
+    "sourceUrl": "https://www.youtube.com/@CanalCanalha",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "luba-tv-youtube",
+    "name": "LubaTV",
+    "instagramProfile": { "handle": "@lubatv", "url": "https://www.instagram.com/lubatv/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@LubaTV", "url": "https://www.youtube.com/@LubaTV" }],
+    "sourceUrl": "https://www.youtube.com/@LubaTV",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "t3ddy-youtube",
+    "name": "T3ddy",
+    "instagramProfile": { "handle": "@t3ddyyyy", "url": "https://www.instagram.com/t3ddyyyy/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@T3ddy", "url": "https://www.youtube.com/@T3ddy" }],
+    "sourceUrl": "https://www.youtube.com/@T3ddy",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "jovem-nerd-youtube",
+    "name": "Jovem Nerd",
+    "instagramProfile": { "handle": "@jovemnerd", "url": "https://www.instagram.com/jovemnerd/" },
+    "category": "Cultura pop",
+    "profiles": [{ "platform": "youtube", "handle": "@JovemNerd", "url": "https://www.youtube.com/@JovemNerd" }],
+    "sourceUrl": "https://www.youtube.com/@JovemNerd",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "brksedu-youtube",
+    "name": "BRKsEDU",
+    "instagramProfile": { "handle": "@BRKsEDU", "url": "https://www.instagram.com/BRKsEDU/" },
+    "category": "Games",
+    "profiles": [{ "platform": "youtube", "handle": "@brksedu", "url": "https://www.youtube.com/@brksedu" }],
+    "sourceUrl": "https://www.youtube.com/@brksedu",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "casimiro-youtube",
+    "name": "Casimiro",
+    "instagramProfile": { "handle": "@casimiro", "url": "https://www.instagram.com/casimiro/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@casimiro", "url": "https://www.youtube.com/@casimiro" }],
+    "sourceUrl": "https://www.youtube.com/@casimiro",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "felipe-neto-youtube",
+    "name": "Felipe Neto",
+    "instagramProfile": { "handle": "@felipeneto", "url": "https://www.instagram.com/felipeneto/" },
+    "category": "Entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@FelipeNeto", "url": "https://www.youtube.com/@FelipeNeto" }],
+    "sourceUrl": "https://www.youtube.com/@FelipeNeto",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "porta-dos-fundos-youtube",
+    "name": "Porta dos Fundos",
+    "instagramProfile": { "handle": "@portadosfundos", "url": "https://www.instagram.com/portadosfundos/" },
+    "category": "Comédia",
+    "profiles": [{ "platform": "youtube", "handle": "@PortaDosFundos", "url": "https://www.youtube.com/@PortaDosFundos" }],
+    "sourceUrl": "https://www.youtube.com/@PortaDosFundos",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "canaltech-youtube",
+    "name": "Canaltech",
+    "instagramProfile": { "handle": "@canaltech", "url": "https://www.instagram.com/canaltech/" },
+    "category": "Tecnologia",
+    "profiles": [{ "platform": "youtube", "handle": "@canaltech", "url": "https://www.youtube.com/canaltech" }],
+    "sourceUrl": "https://www.youtube.com/canaltech",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "me-poupe-youtube",
+    "name": "Me Poupe!",
+    "instagramProfile": { "handle": "@nathaliaarcuri", "url": "https://www.instagram.com/nathaliaarcuri/" },
+    "category": "Finanças",
+    "profiles": [{ "platform": "youtube", "handle": "@MePoupe", "url": "https://www.youtube.com/@MePoupe" }],
+    "sourceUrl": "https://www.youtube.com/@MePoupe",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "nerdologia-youtube",
+    "name": "Nerdologia",
+    "instagramProfile": { "handle": "@nerdologia", "url": "https://www.instagram.com/nerdologia/" },
+    "category": "Ciência e cultura pop",
+    "profiles": [{ "platform": "youtube", "handle": "@Nerdologia", "url": "https://www.youtube.com/@Nerdologia" }],
+    "sourceUrl": "https://www.youtube.com/@Nerdologia",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "gaveta-youtube",
+    "name": "Gaveta",
+    "instagramProfile": { "handle": "@gaveta", "url": "https://www.instagram.com/gaveta/" },
+    "category": "Cinema e entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@Gaveta", "url": "https://www.youtube.com/@Gaveta" }],
+    "sourceUrl": "https://www.youtube.com/@Gaveta",
+    "checkedAt": "2026-11-27"
+  },
+  {
+    "slug": "coisa-de-nerd-youtube",
+    "name": "Coisa de Nerd",
+    "instagramProfile": { "handle": "@coisadenerd", "url": "https://www.instagram.com/coisadenerd/" },
+    "category": "Tecnologia e entretenimento",
+    "profiles": [{ "platform": "youtube", "handle": "@CoisaDeNerd", "url": "https://www.youtube.com/@CoisaDeNerd" }],
+    "sourceUrl": "https://www.youtube.com/@CoisaDeNerd",
+    "checkedAt": "2026-11-27"
+  }
+]
