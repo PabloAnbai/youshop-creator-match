@@ -105,6 +105,12 @@ export default function Home() {
         </span>
         <div className="flex flex-wrap items-center gap-3">
           <Link
+            href="/analyze"
+            className="text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+          >
+            Analisar canal do YouTube
+          </Link>
+          <Link
             href="/directory"
             className="text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
           >
@@ -185,8 +191,7 @@ export default function Home() {
               {ranked.length === 0 && (
                 <div className="space-y-3 rounded-xl border border-dashed border-line p-5 text-sm text-muted">
                   <p>
-                    Nenhum creator combinou com essa seleção simultânea de campanha, nichos, canais e
-                    compliance mínimo.
+                    Nenhum creator combinou com os nichos e canais selecionados para esta campanha.
                   </p>
                   <button
                     type="button"
@@ -229,8 +234,8 @@ export default function Home() {
 
       <footer className="mt-16 border-t border-line pt-5 text-xs leading-relaxed text-muted">
         <strong>YouShop Creator Match (MVP)</strong> — Protótipo desenvolvido para o Desafio de
-        Inovação do Programa de Estágio YouShop 2027. Os perfis apontam para contas públicas; métricas,
-        métricas comerciais não estão disponíveis no catálogo e não são estimadas.
+        Inovação do Programa de Estágio YouShop 2027. O diretório contém links públicos cadastrados;
+        métricas comerciais não estão disponíveis nele e não são estimadas.
         Decisões comerciais exigem revisão humana e validação contratual de transparência publicitária
         (CONAR / #publi).
       </footer>

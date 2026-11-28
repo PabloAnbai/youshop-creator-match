@@ -10,6 +10,7 @@ const makeCreator = (slug: string, over: Partial<Creator> = {}): Creator => ({
   slug,
   name: slug,
   handle: `@${slug}`,
+  profiles: [{ platform: "instagram", handle: `@${slug}`, url: `https://www.instagram.com/${slug}/` }],
   city: "São Paulo, SP",
   niches: ["cosmeticos"],
   channels: ["instagram"],

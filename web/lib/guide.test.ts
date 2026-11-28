@@ -11,6 +11,7 @@ const creator: Creator = {
   slug: "creator-teste",
   name: "Marina Teste",
   handle: "@marinateste",
+  profiles: [{ platform: "instagram", handle: "@marinateste", url: "https://www.instagram.com/marinateste/" }],
   city: "São Paulo, SP",
   niches: ["suplementos", "fitness"],
   channels: ["tiktok", "instagram"],

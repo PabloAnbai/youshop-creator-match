@@ -56,11 +56,59 @@ test("ranking profiles combine public accounts without fabricated metrics", () =
   assert.equal(rankingCreators.length, 30);
   assert.equal(new Set(rankingCreators.map((creator) => creator.name)).size, 30);
   assert.deepEqual(anitta?.channels.sort(), ["instagram", "tiktok"]);
-  assert.equal(anitta?.instagramProfile?.url, "https://www.instagram.com/anitta/");
+  assert.ok(anitta?.profiles.some((profile) => profile.platform === "instagram" && profile.url === "https://www.instagram.com/anitta/"));
+  assert.ok(anitta?.profiles.every((profile) => profile.handle.startsWith("@") && profile.url.startsWith("https://")));
   assert.ok(rankingCreators.every((creator) => creator.category.length > 0));
   assert.ok(rankingCreators.every((creator) => creator.checkedAt.length > 0));
   assert.ok(rankingCreators.every((creator) => creator.sourceUrl.startsWith("https://")));
   assert.ok(rankingCreators.every((creator) => creator.niches.length > 0));
+});
+
+test("same display name with different Instagram identities stays on separate cards", () => {
+  const [record] = creators;
+  const differentPerson: PublicCreator = {
+    ...record,
+    slug: `${record.slug}-other`,
+    instagramProfile: {
+      handle: "@otherperson",
+      url: "https://www.instagram.com/otherperson/",
+    },
+    profiles: [
+      {
+        platform: "tiktok",
+        handle: "@otherperson",
+        url: "https://www.tiktok.com/@otherperson/",
+      },
+    ],
+    sourceUrl: "https://www.tiktok.com/@otherperson/",
+  };
+  const cards = buildCreatorsFromPublicProfiles([record, differentPerson]);
+
+  assert.equal(cards.length, 2);
+  assert.ok(cards.every((card) => card.name === record.name));
+  assert.ok(cards.every((card) => card.profiles.length === 1));
+  assert.ok(cards.some((card) => card.profiles[0].url === record.sourceUrl));
+  assert.ok(cards.some((card) => card.profiles[0].url === differentPerson.sourceUrl));
+});
+
+test("conflicting accounts on one platform are split into separate cards", () => {
+  const [record] = creators;
+  const conflictingAccount: PublicCreator = {
+    ...record,
+    slug: `${record.slug}-conflict`,
+    profiles: [
+      {
+        platform: record.profiles[0].platform,
+        handle: "@differentaccount",
+        url: "https://www.instagram.com/differentaccount/",
+      },
+    ],
+    sourceUrl: "https://www.instagram.com/differentaccount/",
+  };
+  const cards = buildCreatorsFromPublicProfiles([record, conflictingAccount]);
+
+  assert.equal(cards.length, 2);
+  assert.ok(cards.every((card) => card.profiles.length === 1));
 });
 
 test("server creator lookup resolves slugs from the public ranking catalog", () => {

@@ -6,11 +6,12 @@ Protótipo desenvolvido para o **Desafio de Inovação – Programa de Estágio 
 
 Parte dos arquivos encontrados no workspace ainda descrevia o OpenDoor, um produto diferente para descoberta de projetos open source. Esse material foi preservado em [`archive/opendoor/`](./archive/opendoor/), pois seus dados, pipeline e contratos não correspondem ao YouShop Creator Match. A documentação e o pipeline ativos na raiz agora descrevem apenas este MVP.
 
-O **YouShop Creator Match** automatiza a filtragem e a curadoria de **creators** para campanhas de produtos físicos e digitais no ecossistema YouShop (cosméticos, cuidados pessoais, suplementos, fitness, cursos, produtividade, softwares, tech, moda e acessórios), combinando:
+O **YouShop Creator Match** combina uma curadoria de referência local com análise de canais do YouTube por APIs oficiais:
 
-1. **Filtros determinísticos rápidos no cliente (`web/lib/match.ts`)**: pontuação transparente (0–100) por aderência de nicho, canal, maturidade, conversão estimada, risco de estorno/chargeback e score de compliance publicitário (CONAR / `#publi`).
+1. **Curadoria local (`web/lib/match.ts`)**: match transparente por categoria/nicho e canais públicos cadastrados. O catálogo não contém métricas comerciais verificadas.
 2. **Explicação e briefing assistidos por IA no servidor (`web/lib/gemini.ts` + `web/app/api/explain/route.ts`)**: integração com a API gratuita do Gemini (`@google/genai`, modelo padrão `gemini-2.5-flash`), mantendo `GEMINI_API_KEY` exclusivamente no servidor.
 3. **Fallback determinístico local (`web/lib/guide.ts`)**: caso `GEMINI_API_KEY` não esteja configurada, ocorra limite de requisições (`429`) ou erro temporário da API gratuita, o endpoint `/api/explain` responde automaticamente com uma análise determinística contextualizada sem interromper o fluxo de demonstração.
+4. **Análise de conteúdo do YouTube (`web/app/analyze` + `web/app/api/analyze/youtube`)**: consulta dados públicos via YouTube Data API, calcula métricas a partir de contagens observadas e usa Gemini para análise de voz, valores, temas, sentimento agregado, nichos e miniaturas.
 
 ---
 
@@ -18,9 +19,14 @@ O **YouShop Creator Match** automatiza a filtragem e a curadoria de **creators**
 
 | Caminho | Função |
 |---|---|
-| `pipeline/generate_creators.py` | Gerador em Python (stdlib) do catálogo sintético legado e de `campaigns.json` (6 campanhas de referência) |
-| `web/public/data/creators.json` | Catálogo sintético legado; não é usado pelo ranqueamento nem pela explicação dos perfis públicos |
+| `pipeline/generate_creators.py` | Gerador legado de fixtures e campanhas de referência |
+| `web/public/data/creators.json` | Fixture legado; não é fonte da análise de creators |
 | `web/public/data/public-creators.json` | Catálogo atual com 45 links de perfis: 15 por plataforma (Instagram, YouTube e TikTok), fonte e data de checagem |
+| `web/app/analyze/page.tsx` | Interface de relatório por handle público do YouTube |
+| `web/app/api/analyze/youtube/route.ts` | Endpoint server-side para coleta e análise |
+| `web/lib/youtube-data.ts` | Integração com a YouTube Data API e minimização de comentários |
+| `web/lib/creator-analysis.ts` | Métricas públicas, sinalização de outliers e contratos do relatório |
+| `web/lib/creator-semantic.ts` | Análise semântica multimodal server-side com Gemini |
 | `web/app/directory/page.tsx` | Diretório público com os perfis agrupados por plataforma e links externos clicáveis |
 | `web/public/data/campaigns.json` | Campanhas/produtos de referência da YouShop |
 | `web/lib/types.ts` | Contratos TypeScript de creators, campanhas, filtros e `/api/explain` |
@@ -31,28 +37,19 @@ O **YouShop Creator Match** automatiza a filtragem e a curadoria de **creators**
 | `web/app/api/explain/route.ts` | Rota `POST /api/explain` com validação estrita e lookup server-side |
 | `docs/` e `pipeline/README.md` | Arquitetura, contratos de dados e fluxo ativo de geração do YouShop |
 | `web/components/` | `FilterPanel.tsx`, `ResultsBar.tsx`, `DoorCard.tsx`, `StartBox.tsx`, `ProjectBits.tsx` |
-| `web/app/creators/[slug]/` | Página detalhada do creator com funil simulado e checklist de conformidade |
+| `web/app/creators/[slug]/` | Página detalhada dos perfis do catálogo |
 
 ---
 
 ## Como rodar localmente
 
-### 1. (Opcional) Regenerar o dataset sintético legado com Python
-Requisitos: Python 3.11+ (sem dependências externas).
-
-```bash
-python3 pipeline/generate_creators.py
-```
-
-Esse gerador mantém campanhas e fixtures sintéticas. A lista ranqueada atual vem de `public-creators.json`; não gere nem infira dados comerciais de perfis públicos.
-
-### 2. Rodar o front-end e a API Next.js (`web/`)
+### Rodar o front-end e APIs Next.js (`web/`)
 Requisitos: Node.js 20+ e npm.
 
 ```bash
 cd web
-cp ../.env.example .env.local
-# Preencha GEMINI_API_KEY no arquivo .env.local (se ficar vazio, o fallback determinístico entra automaticamente)
+cp .env.example .env.local
+# Configure YOUTUBE_API_KEY e GEMINI_API_KEY no .env.local para a análise oficial
 npm install
 npm test
 npm run lint
@@ -62,7 +59,9 @@ npm run dev
 
 Acesse `http://localhost:3000`.
 
-Na página inicial, os resultados usam perfis públicos do diretório, agregando contas da mesma pessoa. Clique no nome ou no @ para abrir o Instagram em uma nova aba; clique no restante do cartão para abrir a análise. A página **Amostra de perfis públicos** lista 15 links por plataforma, e o nome da plataforma abre o perfil naquela rede. Métricas, categorias de match e análises são simuladas e não representam o desempenho das pessoas listadas.
+Na página inicial, os resultados usam perfis cadastrados no diretório. A página **Amostra de perfis públicos** lista links de Instagram, YouTube e TikTok. Esse catálogo não é atualizado automaticamente nem representa métricas comerciais verificadas.
+
+A página **Analisar canal do YouTube** consulta dados atuais da API oficial e calcula métricas sobre uma amostra de vídeos/comentários. Ela exige consentimento/base legal e as chaves `YOUTUBE_API_KEY` e `GEMINI_API_KEY`. Consulte [`docs/analysis.md`](./docs/analysis.md) para fórmulas, limites e configuração.
 
 ---
 
@@ -88,6 +87,7 @@ git push -u origin main
    - **Framework Preset:** `Next.js`
    - **Root Directory:** `web` (importante manter `web`, pois o `package.json` do Next.js está dentro dessa pasta).
 3. Em **Environment Variables**, adicione:
+   - `YOUTUBE_API_KEY` = chave do projeto Google Cloud com YouTube Data API v3 habilitada
    - `GEMINI_API_KEY` = sua chave gratuita do Google AI Studio (`https://aistudio.google.com/apikey`)
    - `GEMINI_MODEL` = `gemini-2.5-flash` *(opcional; já é o padrão)*
 4. Clique em **Deploy**.
@@ -96,8 +96,10 @@ git push -u origin main
 
 ## Limites, governança e cuidados éticos
 
-- **Dados públicos e simulação:** O catálogo contém links para perfis públicos, 15 por plataforma. A presença de um link e uma data de checagem não comprovam, por si só, a titularidade da conta. Métricas de cliques, seguidores, vendas, aprovação, conversão, maturidade e conformidade, assim como as categorias usadas no match, são sintéticas e existem somente para demonstração do MVP.
-- **Proteção da API Gemini:** a rota limita a 8 análises por IP a cada 15 minutos, por processo, quando a chave Gemini está configurada. Em deploys com múltiplas instâncias, use um limitador distribuído no proxy/plataforma para compartilhar esse limite.
+- **Dados de creators:** O diretório contém links e categorias cadastradas manualmente; a presença de um link não confirma identidade, titularidade nem parceria. A rota de análise do YouTube coleta contagens públicas atuais, não vendas nem conversões.
+- **Cotas e limites:** A análise limita a amostra a 20 vídeos, 80 comentários e 3 miniaturas por solicitação e limita solicitações por processo. Valores atípicos não comprovam picos artificiais. Veja [`docs/analysis.md`](./docs/analysis.md).
+- **Privacidade:** Comentários amostrados e miniaturas são encaminhados ao projeto Gemini configurado; o app não os persiste. Só processe dados quando houver autorização/base legal adequada.
+- **Disponibilidade por plataforma:** A implementação analítica atual é para YouTube. Instagram e TikTok dependem de OAuth, escopos e aprovação próprios; não há scraping alternativo.
 - **Transparência publicitária (CONAR):** O sistema destaca o score de aderência a boas práticas de divulgação (`#publi`, parceria paga, clareza sobre planos e limitações) e exibe alertas específicos por categoria (cosméticos, suplementos e cursos digitais).
 - **Prevenção de estornos e promessas irreais:** Campanhas sensíveis (como suplementos e cursos) bloqueiam ou sinalizam criadores com histórico simulado de linguagem agressiva ou alto risco de chargeback.
 - **Revisão humana obrigatória:** A pontuação determinística e as recomendações do Gemini funcionam como apoio à decisão. A contratação, aprovação de roteiros e definição de metas comissionadas devem passar sempre por validação humana da equipe YouShop e da marca anunciante.

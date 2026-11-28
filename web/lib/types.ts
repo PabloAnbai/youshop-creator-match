@@ -51,12 +51,20 @@ export type PublicInstagramProfile = {
   url: string;
 };
 
+export type PublicCreatorPlatform = "instagram" | "tiktok" | "youtube";
+
+export type CreatorSocialProfile = {
+  platform: PublicCreatorPlatform;
+  handle: string;
+  url: string;
+};
+
 export type Creator = {
   id: string;
   slug: string;
   name: string;
   handle: string;
-  instagramProfile?: PublicInstagramProfile;
+  profiles: CreatorSocialProfile[];
   city: string;
   niches: Niche[];
   channels: Channel[];
@@ -68,18 +76,12 @@ export type Creator = {
   checkedAt: string;
 };
 
-export type PublicCreatorPlatform = "instagram" | "tiktok" | "youtube";
-
 export type PublicCreator = {
   slug: string;
   name: string;
   category: string;
   instagramProfile: PublicInstagramProfile;
-  profiles: {
-    platform: PublicCreatorPlatform;
-    handle: string;
-    url: string;
-  }[];
+  profiles: CreatorSocialProfile[];
   sourceUrl: string;
   checkedAt: string;
 };

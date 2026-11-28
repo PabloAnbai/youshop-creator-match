@@ -112,51 +112,27 @@ export default function CreatorView() {
         <div className="space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight">
-                {creator.instagramProfile ? (
-                  <a
-                    href={creator.instagramProfile.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline-offset-2 hover:underline"
-                  >
-                    {creator.name}
-                  </a>
-                ) : (
-                  creator.name
-                )}
-              </h1>
-              <p className="text-sm text-muted">
-                {creator.instagramProfile ? (
-                  <a
-                    href={creator.instagramProfile.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline-offset-2 hover:text-foreground hover:underline"
-                  >
-                    {creator.instagramProfile.handle}
-                  </a>
-                ) : (
-                  creator.handle
-                )}
-                {" · "}
-                {creator.city} · {creator.category}
-              </p>
+              <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight">{creator.name}</h1>
+              <p className="text-sm text-muted">{creator.city} · {creator.category}</p>
             </div>
             <ComplianceBadge creator={creator} />
           </div>
 
           <p className="text-base leading-relaxed sm:text-lg">{creator.summary}</p>
-          {creator.instagramProfile && (
-            <a
-              href={creator.instagramProfile.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
-            >
-              Abrir {creator.instagramProfile.handle} no Instagram ↗
-            </a>
-          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            {creator.profiles.map((socialProfile) => (
+              <a
+                key={`${socialProfile.platform}-${socialProfile.handle}`}
+                href={socialProfile.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                aria-label={`Abrir ${CHANNEL_LABELS[socialProfile.platform]} ${socialProfile.handle} em nova aba`}
+              >
+                {socialProfile.handle} ({CHANNEL_LABELS[socialProfile.platform]}) ↗
+              </a>
+            ))}
+          </div>
           <p className="text-sm text-muted">
             <strong className="font-medium text-foreground">Público predominante:</strong>{" "}
             Não disponível no catálogo público

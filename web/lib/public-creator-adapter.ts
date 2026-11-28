@@ -21,15 +21,16 @@ function createPublicProfileCreator(records: PublicCreator[]): Creator {
   const profiles = new Map(
     records.flatMap((record) => record.profiles.map((profile) => [profile.platform, profile] as const)),
   );
-  const channels = [...profiles.keys()];
+  const socialProfiles = [...profiles.values()];
+  const channels = [...new Set(socialProfiles.map((profile) => profile.platform))];
   const niches = CATEGORY_NICHES[first.category] ?? [];
 
   return {
     id: `public-${first.slug}`,
     slug: first.slug,
     name: first.name,
-    handle: first.instagramProfile.handle,
-    instagramProfile: first.instagramProfile,
+    handle: socialProfiles[0].handle,
+    profiles: socialProfiles,
     city: "Não informada",
     niches,
     channels,
@@ -50,15 +51,34 @@ function createPublicProfileCreator(records: PublicCreator[]): Creator {
   };
 }
 
+function canonicalInstagramIdentity(record: PublicCreator): string {
+  return record.instagramProfile.url.replace(/\/+$/, "").toLowerCase();
+}
+
 export function buildCreatorsFromPublicProfiles(records: PublicCreator[]): Creator[] {
   const grouped = new Map<string, PublicCreator[]>();
   for (const record of records) {
-    const group = grouped.get(record.name) ?? [];
+    const identity = canonicalInstagramIdentity(record);
+    const group = grouped.get(identity) ?? [];
     group.push(record);
-    grouped.set(record.name, group);
+    grouped.set(identity, group);
   }
 
-  return [...grouped.values()].map(createPublicProfileCreator);
+  return [...grouped.values()].flatMap((group) => {
+    const profileUrlsByPlatform = new Map<string, Set<string>>();
+    for (const record of group) {
+      for (const profile of record.profiles) {
+        const urls = profileUrlsByPlatform.get(profile.platform) ?? new Set<string>();
+        urls.add(profile.url.replace(/\/+$/, "").toLowerCase());
+        profileUrlsByPlatform.set(profile.platform, urls);
+      }
+    }
+
+    const hasConflictingProfiles = [...profileUrlsByPlatform.values()].some((urls) => urls.size > 1);
+    return hasConflictingProfiles
+      ? group.map((record) => createPublicProfileCreator([record]))
+      : [createPublicProfileCreator(group)];
+  });
 }
 
 export function createCreatorLookup(creators: Creator[]): (slug: string) => Creator | undefined {

@@ -41,37 +41,30 @@ export default function DoorCard({
 
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="group min-w-0">
-            {creator.instagramProfile ? (
-              <a
-                href={creator.instagramProfile.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="break-words text-xl font-semibold leading-tight group-hover:underline"
-                aria-label={`Abrir Instagram de ${creator.name} em nova aba`}
-              >
-                {creator.name}
-              </a>
-            ) : (
-              <Link href={detailHref} className="break-words text-xl font-semibold leading-tight group-hover:underline">
-                {creator.name}
-              </Link>
-            )}
+          <div className="min-w-0">
+            <Link
+              href={detailHref}
+              className="break-words text-xl font-semibold leading-tight hover:underline"
+            >
+              {creator.name}
+            </Link>
             <div className="text-xs text-muted">
-              {creator.instagramProfile ? (
-                <a
-                  href={creator.instagramProfile.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline-offset-2 hover:text-foreground hover:underline"
-                  aria-label={`Abrir Instagram ${creator.instagramProfile.handle} em nova aba`}
-                >
-                  {creator.instagramProfile.handle}
-                </a>
-              ) : (
-                creator.handle
-              )}
-              {" · "}
+              {creator.profiles.map((socialProfile, index) => (
+                <span key={`${socialProfile.platform}-${socialProfile.handle}`}>
+                  {index > 0 && " · "}
+                  <a
+                    href={socialProfile.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline-offset-2 hover:text-foreground hover:underline"
+                    aria-label={`Abrir ${CHANNEL_LABELS[socialProfile.platform]} ${socialProfile.handle} de ${creator.name} em nova aba`}
+                  >
+                    {socialProfile.handle}
+                    <span className="ml-1 text-[10px]">({CHANNEL_LABELS[socialProfile.platform]})</span>
+                  </a>
+                </span>
+              ))}
+              {creator.profiles.length > 0 && " · "}
               {creator.city} · {creator.category}
             </div>
           </div>
