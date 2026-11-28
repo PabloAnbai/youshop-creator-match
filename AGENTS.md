@@ -5,7 +5,8 @@ YouShop Creator Match is a demonstration MVP that ranks simulated creators again
 ## Language and data
 - Keep identifiers, comments, logs, and code contracts in English.
 - Keep website copy and LLM prompt prose in Brazilian Portuguese.
-- Creator and campaign records are synthetic. Do not describe their metrics as real data.
+- Public creator names and links are source-linked; creator metrics and campaign records are synthetic. Do not describe simulated data as real.
+- The public creator directory uses public profile links only. Include a source URL and check date; never infer commercial metrics or imply endorsement.
 - Keep `GEMINI_API_KEY` server-only; never expose or print secrets.
 
 ## Website (`web/`)

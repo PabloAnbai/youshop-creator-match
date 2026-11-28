@@ -46,11 +46,17 @@ export type CreatorPerformance = {
   avgTicketBrl: number;
 };
 
+export type PublicInstagramProfile = {
+  handle: string;
+  url: string;
+};
+
 export type Creator = {
   id: string;
   slug: string;
   name: string;
   handle: string;
+  instagramProfile?: PublicInstagramProfile;
   city: string;
   followers: number;
   niches: Niche[];
@@ -70,6 +76,22 @@ export type Creator = {
   recentPerformance: CreatorPerformance;
   briefingChecklist: string[];
   simulated: true;
+};
+
+export type PublicCreatorPlatform = "instagram" | "tiktok" | "youtube";
+
+export type PublicCreator = {
+  slug: string;
+  name: string;
+  category: string;
+  instagramProfile: PublicInstagramProfile;
+  profiles: {
+    platform: PublicCreatorPlatform;
+    handle: string;
+    url: string;
+  }[];
+  sourceUrl: string;
+  checkedAt: string;
 };
 
 export type ComplianceFloor = 0 | 75 | 85 | 92;

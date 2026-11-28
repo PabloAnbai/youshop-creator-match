@@ -1,23 +1,25 @@
 # referência privada do Kaiky, não versionar
 kaiky/
 
-# cache bruto das APIs (reproduzível com collect.py) e logs
-data/raw/
-data/*.log
+# cache local do pipeline OpenDoor arquivado
+archive/opendoor/data/raw/
+archive/opendoor/data/*.log
 
-# database: published as a GitHub Release (python pipeline/collect.py fetch-db)
-data/*.db
-data/*.gz
-data/*.part
+# databases are distributed as GitHub Releases, not committed
+archive/opendoor/data/*.db
+archive/opendoor/data/*.db-*
+archive/opendoor/data/*.gz
+archive/opendoor/data/*.part
 
-# segredos
+# local secrets
 .env
+.env.local
 *.key
 
 __pycache__/
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
+archive/opendoor/data/*.db-journal
+archive/opendoor/data/*.db-wal
+archive/opendoor/data/*.db-shm
 
 # vínculo local com a Vercel
 .vercel

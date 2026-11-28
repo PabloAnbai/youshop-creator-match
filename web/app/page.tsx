@@ -1,5 +1,6 @@
 "use client";
 // Home: FilterPanel (left) + ranked creators & AI explain (right). Deterministic ranking runs in the browser.
+import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import DoorCard from "@/components/DoorCard";
@@ -10,13 +11,16 @@ import ResultsBar, {
   applyFilter,
   type ResultFilter,
 } from "@/components/ResultsBar";
+import { fetchJson } from "@/lib/client-data";
 import { rankCreators } from "@/lib/match";
+import { buildCreatorsFromPublicProfiles } from "@/lib/public-creator-adapter";
 import { EMPTY_PROFILE, loadProfile, saveProfile } from "@/lib/profile-store";
 import type {
   Campaign,
   CampaignFilterProfile,
   Creator,
   Maturity,
+  PublicCreator,
 } from "@/lib/types";
 
 const PAGE = 12;
@@ -28,6 +32,7 @@ const DEFAULT_PROFILE: CampaignFilterProfile = {
 
 export default function Home() {
   const [creators, setCreators] = useState<Creator[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [profile, setProfile] = useState<CampaignFilterProfile>(DEFAULT_PROFILE);
   const [filter, setFilter] = useState<ResultFilter>(NO_FILTER);
@@ -47,14 +52,17 @@ export default function Home() {
     else saveProfile(DEFAULT_PROFILE);
 
     Promise.all([
-      fetch("/data/creators.json").then((r) => r.json()),
-      fetch("/data/campaigns.json").then((r) => r.json()),
+      fetchJson<PublicCreator[]>("/data/public-creators.json").then(buildCreatorsFromPublicProfiles),
+      fetchJson<Campaign[]>("/data/campaigns.json"),
     ])
       .then(([cr, cp]) => {
         setCreators(cr);
         setCampaigns(cp);
       })
-      .catch(() => setCreators([]));
+      .catch((error: unknown) => {
+        console.error("Failed to load home catalog data:", error);
+        setLoadError(true);
+      });
   }, []);
 
   function changeProfile(next: CampaignFilterProfile) {
@@ -116,9 +124,17 @@ export default function Home() {
             </span>
           </span>
         </span>
-        <span className="rounded-full border border-line bg-card px-3 py-1 text-xs text-muted">
-          Catálogo simulado · Curadoria híbrida (regras + Gemini)
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/directory"
+            className="text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+          >
+            Amostra de perfis públicos
+          </Link>
+          <span className="rounded-full border border-line bg-card px-3 py-1 text-xs text-muted">
+            Perfis públicos · Indicadores simulados
+          </span>
+        </div>
       </nav>
 
       <header className="mb-10 max-w-4xl space-y-3">
@@ -140,7 +156,13 @@ export default function Home() {
 
         <main className="min-w-0 space-y-4">
           {creators === null ? (
-            <p className="text-muted">Carregando catálogo de creators…</p>
+            loadError ? (
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                Não foi possível carregar o catálogo e as campanhas. Atualize a página para tentar novamente.
+              </p>
+            ) : (
+              <p className="text-muted">Carregando catálogo de creators…</p>
+            )
           ) : (
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -152,7 +174,7 @@ export default function Home() {
                           ? "1 creator compatível"
                           : `${ranked.length} creators compatíveis`}
                       </span>
-                      , entre {creators.length} perfis simulados
+                      , entre {creators.length} perfis públicos
                       {activeCampaign && ` para ${activeCampaign.name}`}
                       {list.length !== ranked.length && ` · ${list.length} após refino`}
                     </>
@@ -231,9 +253,10 @@ export default function Home() {
 
       <footer className="mt-16 border-t border-line pt-5 text-xs leading-relaxed text-muted">
         <strong>YouShop Creator Match (MVP)</strong> — Protótipo desenvolvido para o Desafio de
-        Inovação do Programa de Estágio YouShop 2027. Perfis e métricas são simulados para fins de
-        demonstração; decisões comerciais exigem revisão humana e validação contratual de transparência
-        publicitária (CONAR / #publi).
+        Inovação do Programa de Estágio YouShop 2027. Os perfis apontam para contas públicas; métricas,
+        classificações e análises são simuladas e não representam resultados das pessoas listadas.
+        Decisões comerciais exigem revisão humana e validação contratual de transparência publicitária
+        (CONAR / #publi).
       </footer>
     </div>
   );

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11" # minimum supported version (README)
+      - run: python pipeline/collect.py fetch-db --raw # database + raw cache from the release in data/RELEASE
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python pipeline/collect.py selftest
+      - run: python pipeline/skills.py
+      - run: python pipeline/guides.py selftest
+      - run: python pipeline/opportunities.py selftest
+      - run: python pipeline/signals.py selftest
+      - run: python pipeline/sources.py selftest
+      # Profile and beginner-badge self-tests, then a full build against the published database.
+      - run: python pipeline/build.py
+      # The build is reproducible (windows end at the collection date), so the committed JSON must be its output.
+      - run: git diff --exit-code web/public/data
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build # no GEMINI_API_KEY: only /api/explain needs it, at request time
