@@ -7,7 +7,6 @@ import type { Campaign, CampaignFilterProfile, RankedCreator } from "@/lib/types
 import {
   BigNumbers,
   ComplianceBadge,
-  fmtFollowers,
   ProfileBand,
   RecentActivity,
 } from "./ProjectBits";
@@ -73,7 +72,7 @@ export default function DoorCard({
                 creator.handle
               )}
               {" · "}
-              {creator.city} · {fmtFollowers(creator.followers)} seguidores (simulados)
+              {creator.city} · {creator.category}
             </div>
           </div>
           <ComplianceBadge creator={creator} />
@@ -82,7 +81,7 @@ export default function DoorCard({
         <p className="max-w-prose text-[15px] leading-relaxed">{creator.summary}</p>
 
         <BigNumbers creator={creator} />
-        <RecentActivity creator={creator} compact />
+        <RecentActivity compact />
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs text-muted">Nichos:</span>
@@ -130,7 +129,7 @@ export default function DoorCard({
             href={detailHref}
             className="self-start text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
           >
-            Ver ficha completa, funil simulado e checklist de conformidade →
+            Ver ficha completa e checklist de validação →
           </Link>
         </div>
       </div>

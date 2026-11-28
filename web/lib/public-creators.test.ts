@@ -49,7 +49,7 @@ test("public directory has 15 source-linked profiles per platform", () => {
   assert.deepEqual(counts, { instagram: 15, youtube: 15, tiktok: 15 });
 });
 
-test("ranking profiles combine public accounts and keep analysis data simulated", () => {
+test("ranking profiles combine public accounts without fabricated metrics", () => {
   const rankingCreators = buildCreatorsFromPublicProfiles(creators);
   const anitta = rankingCreators.find((creator) => creator.name === "Anitta");
 
@@ -57,7 +57,9 @@ test("ranking profiles combine public accounts and keep analysis data simulated"
   assert.equal(new Set(rankingCreators.map((creator) => creator.name)).size, 30);
   assert.deepEqual(anitta?.channels.sort(), ["instagram", "tiktok"]);
   assert.equal(anitta?.instagramProfile?.url, "https://www.instagram.com/anitta/");
-  assert.ok(rankingCreators.every((creator) => creator.simulated));
+  assert.ok(rankingCreators.every((creator) => creator.category.length > 0));
+  assert.ok(rankingCreators.every((creator) => creator.checkedAt.length > 0));
+  assert.ok(rankingCreators.every((creator) => creator.sourceUrl.startsWith("https://")));
   assert.ok(rankingCreators.every((creator) => creator.niches.length > 0));
 });
 
@@ -67,6 +69,6 @@ test("server creator lookup resolves slugs from the public ranking catalog", () 
   const creator = findCreator(firstProfile.slug.toUpperCase());
 
   assert.equal(creator?.name, firstProfile.name);
-  assert.equal(creator?.simulated, true);
+  assert.equal(creator?.category, "Entretenimento");
   assert.equal(findCreator("unknown-public-creator"), undefined);
 });

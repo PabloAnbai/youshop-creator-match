@@ -7,13 +7,12 @@ import {
   BigNumbers,
   ComplianceBadge,
   ComplianceChecks,
-  fmtFollowers,
   ProfileBand,
   RecentActivity,
 } from "@/components/ProjectBits";
 import StartBox from "@/components/StartBox";
 import { fetchJson } from "@/lib/client-data";
-import { CHANNEL_LABELS, NICHE_LABELS, REFUND_RISK_LABELS } from "@/lib/labels";
+import { CHANNEL_LABELS, NICHE_LABELS } from "@/lib/labels";
 import { rankCreators } from "@/lib/match";
 import { buildCreatorsFromPublicProfiles } from "@/lib/public-creator-adapter";
 import { EMPTY_PROFILE, loadProfile, saveProfile } from "@/lib/profile-store";
@@ -97,8 +96,6 @@ export default function CreatorView() {
     );
   }
 
-  const risk = REFUND_RISK_LABELS[creator.refundOrChargebackRisk];
-
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-8 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -106,7 +103,7 @@ export default function CreatorView() {
           ← Voltar para os matches
         </Link>
         <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs text-muted">
-          Perfil público · Indicadores simulados
+          Perfil público · Sem métricas estimadas
         </span>
       </div>
 
@@ -143,7 +140,7 @@ export default function CreatorView() {
                   creator.handle
                 )}
                 {" · "}
-                {creator.city} · {fmtFollowers(creator.followers)} seguidores (simulados)
+                {creator.city} · {creator.category}
               </p>
             </div>
             <ComplianceBadge creator={creator} />
@@ -162,7 +159,7 @@ export default function CreatorView() {
           )}
           <p className="text-sm text-muted">
             <strong className="font-medium text-foreground">Público predominante:</strong>{" "}
-            {creator.audienceProfile}
+            Não disponível no catálogo público
           </p>
 
           <BigNumbers creator={creator} full />
@@ -218,12 +215,12 @@ export default function CreatorView() {
             ))}
           </div>
           <p className="text-muted">
-            <strong className="font-medium text-foreground">Observação de conversão:</strong>{" "}
-            {creator.avgConversionNote}
+            <strong className="font-medium text-foreground">Dados comerciais:</strong>{" "}
+            Não informados no catálogo público
           </p>
           <p className="text-muted">
             <strong className="font-medium text-foreground">Comissionamento sugerido:</strong>{" "}
-            {creator.commissionModel}
+            Não informada no perfil público
           </p>
           <div>
             <p className="mb-1.5 font-medium text-foreground">Formatos recomendados:</p>
@@ -237,12 +234,14 @@ export default function CreatorView() {
       </Section>
 
       <Section title="Transparência publicitária e risco operacional">
-        <p className={`text-sm font-medium ${risk.className}`}>{risk.label}</p>
+        <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+          Requer validação humana antes de contratação
+        </p>
         <ComplianceChecks creator={creator} />
       </Section>
 
-      <Section title="Funil simulado recente">
-        <RecentActivity creator={creator} />
+      <Section title="Dados comerciais disponíveis">
+        <RecentActivity />
       </Section>
     </main>
   );

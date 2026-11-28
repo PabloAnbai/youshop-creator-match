@@ -19,7 +19,6 @@ import type {
   Campaign,
   CampaignFilterProfile,
   Creator,
-  Maturity,
   PublicCreator,
 } from "@/lib/types";
 
@@ -83,26 +82,6 @@ export default function Home() {
 
   const list = useMemo(() => applyFilter(ranked, filter), [ranked, filter]);
 
-  const counts = useMemo(() => {
-    const c: Record<Maturity, number> = {
-      recorrente: 0,
-      "em-crescimento": 0,
-      iniciante: 0,
-    };
-    for (const item of ranked) c[item.creator.maturity]++;
-    return c;
-  }, [ranked]);
-
-  const highConversionCount = useMemo(
-    () => ranked.filter((item) => item.creator.estimatedConversionTier === "alto").length,
-    [ranked],
-  );
-
-  const lowRefundCount = useMemo(
-    () => ranked.filter((item) => item.creator.refundOrChargebackRisk === "baixo").length,
-    [ranked],
-  );
-
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <nav className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
@@ -132,7 +111,7 @@ export default function Home() {
             Amostra de perfis públicos
           </Link>
           <span className="rounded-full border border-line bg-card px-3 py-1 text-xs text-muted">
-            Perfis públicos · Indicadores simulados
+            Perfis públicos · Sem métricas estimadas
           </span>
         </div>
       </nav>
@@ -144,7 +123,7 @@ export default function Home() {
           aderência e transparência
         </h1>
         <p className="text-base leading-relaxed text-foreground/85 sm:text-lg">
-          Filtre por nicho, canal, maturidade, risco de estorno e conformidade CONAR em milissegundos,
+          Filtre por nicho e canal a partir de perfis públicos cadastrados,
           e gere explicações e briefings sob medida com Gemini direto no servidor.
         </p>
       </header>
@@ -196,9 +175,6 @@ export default function Home() {
               {ranked.length > 0 && (
                 <ResultsBar
                   filter={filter}
-                  counts={counts}
-                  highConversionCount={highConversionCount}
-                  lowRefundCount={lowRefundCount}
                   onChange={(f) => {
                     setFilter(f);
                     setShown(PAGE);
@@ -254,7 +230,7 @@ export default function Home() {
       <footer className="mt-16 border-t border-line pt-5 text-xs leading-relaxed text-muted">
         <strong>YouShop Creator Match (MVP)</strong> — Protótipo desenvolvido para o Desafio de
         Inovação do Programa de Estágio YouShop 2027. Os perfis apontam para contas públicas; métricas,
-        classificações e análises são simuladas e não representam resultados das pessoas listadas.
+        métricas comerciais não estão disponíveis no catálogo e não são estimadas.
         Decisões comerciais exigem revisão humana e validação contratual de transparência publicitária
         (CONAR / #publi).
       </footer>

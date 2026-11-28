@@ -1,19 +1,11 @@
 // Deterministic creator briefing, compliance warnings, and local fallback analysis.
-import { CHANNEL_LABELS, CONVERSION_LABELS, MATURITY_LABELS, NICHE_LABELS } from "./labels";
+import { CHANNEL_LABELS, NICHE_LABELS } from "./labels";
 import type { Campaign, CampaignFilterProfile, Creator, ExplainAnalysis } from "./types";
 
 export function complianceAlertsFor(creator: Creator, campaign?: Campaign | null): string[] {
   const alerts: string[] = [];
-  if (creator.adComplianceScore < 80) {
-    alerts.push(
-      `Atenção ao compliance (${creator.adComplianceScore}/100): ${creator.disclosureNotes} Exija aprovação prévia de roteiro e #publi visível.`,
-    );
-  }
-  if (creator.refundOrChargebackRisk !== "baixo") {
-    alerts.push(
-      `Risco ${creator.refundOrChargebackRisk} de estorno/chargeback: alinhe expectativas reais sobre entrega, resultados e prazo de garantia.`,
-    );
-  }
+  alerts.push("Solicitar dados de audiência, vendas e histórico diretamente ao creator antes da contratação.");
+  alerts.push("Exigir aprovação prévia de roteiro e identificação clara de publicidade (#publi) conforme o canal.");
   if (campaign?.complianceAlert) {
     alerts.push(`Regra da campanha (${campaign.name}): ${campaign.complianceAlert}`);
   }
@@ -56,27 +48,21 @@ export function buildDeterministicAnalysis(
 ): ExplainAnalysis {
   const nicheNames = creator.niches.map((n) => NICHE_LABELS[n]).join(", ");
   const channelNames = creator.channels.map((c) => CHANNEL_LABELS[c]).join(", ");
-  const maturityLabel = MATURITY_LABELS[creator.maturity].label.toLowerCase();
-  const conversionLabel = CONVERSION_LABELS[creator.estimatedConversionTier].toLowerCase();
-
   const campaignPart = campaign
     ? `Para a campanha "${campaign.name}" (${campaign.brand}), o perfil converge com os nichos ${campaign.niches
         .map((n) => NICHE_LABELS[n])
         .join(" / ")} e a meta de ${campaign.goal.toLowerCase()}`
     : `No contexto dos filtros selecionados, o perfil combina cobertura em ${nicheNames} com presença ativa em ${channelNames}.`;
 
-  const whyMatch = `${creator.name} (${creator.handle}) é um ${maturityLabel} com ${creator.engagementRate
-    .toFixed(1)
-    .replace(".", ",")}% de engajamento e ${conversionLabel} (~${creator.avgMonthlySales} vendas/mês estimadas). ${campaignPart} ${creator.avgConversionNote}`;
+  const whyMatch = `${creator.name} (${creator.handle}) tem correspondência calculada a partir da categoria ${creator.category}, dos nichos ${nicheNames} e dos canais ${channelNames}. ${campaignPart}`;
 
-  const suggestedAngle = `Explorar "${creator.bestFormats[0]}" em ${channelNames.split(", ")[0]}, conectando a dor real do público (${creator.audienceProfile}) com demonstração prática de uso e link rastreável com código exclusivo.`;
+  const suggestedAngle = `Explorar "${creator.bestFormats[0]}" em ${channelNames.split(", ")[0]}, com demonstração prática de uso e link rastreável com código exclusivo.`;
 
   const briefingIdeas = buildDeterministicBriefing(creator, profile, campaign).steps;
 
   const attentionAndEthics = [
     ...complianceAlertsFor(creator, campaign),
-    `Transparência publicitária (CONAR): ${creator.disclosureNotes}`,
-    "Limites do MVP: métricas e histórico exibidos são dados simulados para demonstração; a aprovação final da parceria requer revisão humana e validação contratual.",
+    "Dados comerciais não informados: não inferir seguidores, engajamento, conversão ou risco antes da validação contratual.",
   ];
 
   return {

@@ -1,20 +1,12 @@
 "use client";
-// Left-column deterministic filter panel for YouShop campaigns, niches, channels, maturity, and compliance.
-import {
-  CHANNEL_LABELS,
-  COMPLIANCE_FLOOR_LABELS,
-  MATURITY_LABELS,
-  NICHE_LABELS,
-} from "@/lib/labels";
+// Left-column deterministic filter panel for YouShop campaigns, niches, and channels.
+import { CHANNEL_LABELS, NICHE_LABELS } from "@/lib/labels";
 import { EMPTY_PROFILE } from "@/lib/profile-store";
 import {
   CHANNELS,
-  COMPLIANCE_FLOORS,
-  MATURITIES,
   NICHES,
   type Campaign,
   type CampaignFilterProfile,
-  type ComplianceFloor,
 } from "@/lib/types";
 
 function Chip({
@@ -151,69 +143,9 @@ export default function FilterPanel({
         ))}
       </Group>
 
-      <Group label="Maturidade do creator">
-        {MATURITIES.map((m) => (
-          <Chip
-            key={m}
-            title={MATURITY_LABELS[m].hint}
-            on={profile.maturities.includes(m)}
-            onClick={() => onChange({ ...profile, maturities: toggle(profile.maturities, m) })}
-          >
-            {MATURITY_LABELS[m].label}
-          </Chip>
-        ))}
-      </Group>
-
-      <div className="space-y-3 border-t border-line pt-4">
-        <div className="space-y-1.5">
-          <label htmlFor="compliance-floor" className="block text-sm font-semibold">
-            Compliance publicitário mínimo
-          </label>
-          <select
-            id="compliance-floor"
-            value={profile.minComplianceScore}
-            onChange={(e) =>
-              onChange({
-                ...profile,
-                minComplianceScore: Number(e.target.value) as ComplianceFloor,
-              })
-            }
-            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
-          >
-            {COMPLIANCE_FLOORS.map((score) => (
-              <option key={score} value={score}>
-                {COMPLIANCE_FLOOR_LABELS[score]}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1.5">
-          <span className="block text-sm font-semibold">Risco de estorno / chargeback</span>
-          <div className="flex w-full rounded-full border border-line bg-card p-0.5">
-            {(
-              [
-                ["any", "Todos"],
-                ["medio", "Até médio"],
-                ["baixo", "Só baixo"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={profile.maxRefundRisk === value}
-                onClick={() => onChange({ ...profile, maxRefundRisk: value })}
-                className={`flex-1 rounded-full px-2 py-1 text-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 ${
-                  profile.maxRefundRisk === value
-                    ? "bg-foreground text-background"
-                    : "text-foreground/75 hover:text-foreground"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="rounded-xl border border-line p-3 text-xs leading-relaxed text-muted">
+        O match usa apenas categoria, nichos derivados da categoria e plataformas públicas.
+        Métricas comerciais não são estimadas ou exibidas.
       </div>
     </section>
   );

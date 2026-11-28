@@ -96,7 +96,7 @@ export default function StartBox({
             <span className="text-xs font-semibold uppercase tracking-wide text-muted">
               Checklist determinístico de briefing
             </span>
-            <span className="text-xs text-muted">{creator.commissionModel}</span>
+            <span className="text-xs text-muted">Comissão não informada no perfil público</span>
           </div>
           <ol className="space-y-2">
             {briefing.steps.map((step, i) => (

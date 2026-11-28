@@ -16,26 +16,13 @@ const CATEGORY_NICHES: Record<string, Niche[]> = {
   "Tecnologia e entretenimento": ["tech", "cursos"],
 };
 
-function stableSeed(value: string): number {
-  let seed = 0;
-  for (const character of value) {
-    seed = (seed * 31 + character.charCodeAt(0)) >>> 0;
-  }
-  return seed;
-}
-
-function createSimulatedCreator(records: PublicCreator[]): Creator {
+function createPublicProfileCreator(records: PublicCreator[]): Creator {
   const first = records[0];
-  const seed = stableSeed(first.slug);
   const profiles = new Map(
     records.flatMap((record) => record.profiles.map((profile) => [profile.platform, profile] as const)),
   );
   const channels = [...profiles.keys()];
   const niches = CATEGORY_NICHES[first.category] ?? [];
-  const tiers = ["baixo", "medio", "alto"] as const;
-  const maturityLevels = ["iniciante", "em-crescimento", "recorrente"] as const;
-  const clicks = 1000 + (seed % 9000);
-  const conversions = Math.max(1, Math.round(clicks * (2 + (seed % 4)) / 100));
 
   return {
     id: `public-${first.slug}`,
@@ -44,41 +31,22 @@ function createSimulatedCreator(records: PublicCreator[]): Creator {
     handle: first.instagramProfile.handle,
     instagramProfile: first.instagramProfile,
     city: "Não informada",
-    followers: 50000 + (seed % 900000),
     niches,
     channels,
-    maturity: maturityLevels[seed % maturityLevels.length],
-    engagementRate: 2 + (seed % 71) / 10,
-    estimatedConversionTier: tiers[seed % tiers.length],
-    avgConversionNote:
-      "Conversões e vendas são simuladas para demonstração e não representam dados deste perfil.",
-    avgMonthlySales: 10 + (seed % 240),
-    refundOrChargebackRisk: tiers[(seed >>> 2) % tiers.length],
-    adComplianceScore: 65 + (seed % 36),
-    disclosureNotes:
-      "A conformidade publicitária não foi auditada; este indicador é apenas uma simulação.",
     bestFormats: channels.map((channel) => {
-      if (channel === "instagram") return "Stories e Reels (formato de exemplo)";
-      if (channel === "tiktok") return "Vídeo curto (formato de exemplo)";
-      return "Vídeo explicativo (formato de exemplo)";
+      if (channel === "instagram") return "Stories e Reels";
+      if (channel === "tiktok") return "Vídeo curto";
+      return "Vídeo explicativo";
     }),
-    summary: `Perfil público de ${first.category}. Classificação e indicadores de desempenho são simulados para demonstração.`,
-    audienceProfile:
-      "Não verificado; a segmentação de público é simulada e não descreve a audiência real deste perfil.",
-    commissionModel: "Modelo de comissão simulado; não representa uma proposta ou contrato real.",
-    recentPerformance: {
-      period: "Dados simulados para demonstração",
-      clicks,
-      conversions,
-      approvalRate: 60 + (seed % 41),
-      avgTicketBrl: 50 + (seed % 350),
-    },
+    summary: `Perfil público catalogado na categoria ${first.category}.`,
     briefingChecklist: [
       "Validar dados e audiência diretamente com a pessoa antes de qualquer campanha.",
       "Confirmar requisitos de divulgação publicitária e uso de #publi.",
-      "Não apresentar métricas simuladas como resultados reais.",
+      "Definir métricas contratuais e rastreamento antes da ativação.",
     ],
-    simulated: true,
+    category: first.category,
+    sourceUrl: first.sourceUrl,
+    checkedAt: first.checkedAt,
   };
 }
 
@@ -90,7 +58,7 @@ export function buildCreatorsFromPublicProfiles(records: PublicCreator[]): Creat
     grouped.set(record.name, group);
   }
 
-  return [...grouped.values()].map(createSimulatedCreator);
+  return [...grouped.values()].map(createPublicProfileCreator);
 }
 
 export function createCreatorLookup(creators: Creator[]): (slug: string) => Creator | undefined {

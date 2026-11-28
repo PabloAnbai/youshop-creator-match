@@ -58,24 +58,14 @@ export type Creator = {
   handle: string;
   instagramProfile?: PublicInstagramProfile;
   city: string;
-  followers: number;
   niches: Niche[];
   channels: Channel[];
-  maturity: Maturity;
-  engagementRate: number;
-  estimatedConversionTier: Tier;
-  avgConversionNote: string;
-  avgMonthlySales: number;
-  refundOrChargebackRisk: Tier;
-  adComplianceScore: number;
-  disclosureNotes: string;
   bestFormats: string[];
   summary: string;
-  audienceProfile: string;
-  commissionModel: string;
-  recentPerformance: CreatorPerformance;
   briefingChecklist: string[];
-  simulated: true;
+  category: string;
+  sourceUrl: string;
+  checkedAt: string;
 };
 
 export type PublicCreatorPlatform = "instagram" | "tiktok" | "youtube";
