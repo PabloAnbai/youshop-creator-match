@@ -104,7 +104,7 @@ Para correlacionar perfis de um mesmo creator entre plataformas (Instagram, TikT
 | **CPF/CNPJ validado** ou **ID OAuth 2.0 idêntico** *(onboarding autenticado)* | `+100` | `verified_exact` — unificação autenticada (KYC / repasse de comissão) |
 | **E-mail** ou **telefone BR (+55) normalizado idêntico** *(onboarding autenticado)* | `+95` | `verified_exact` — unificação autenticada |
 | **Cross-link oficial declarado** na descrição da YouTube Data API v3 ou âncora pública verificada | `+85` | `auto_link` na curadoria pública (titularidade jurídica continua exigindo OAuth/KYC) |
-| **`@handle` normalizado idêntico** em plataformas diferentes | `+60` | Com nome compatível (`≥ 80 pts`), `auto_link`; isolado, `suggest_review` |
+| **`@handle` normalizado idêntico** em plataformas diferentes | `+60` | Sem cross-link verificado, fica limitado a `75 pts` (`suggest_review`) para evitar colisão de homônimos (ex.: `@brunatavares` em redes de titulares distintas) |
 | **`@handle` similar** (Jaro-Winkler ≥ 0,88 ou raiz comum ≥ 5 chars, ex.: `@virginia` ↔ `@virginiafonseca`) | `+35` | Combinado com nome similar (`65 pts`), gera `suggest_review` para revisão humana |
 | **Nome de exibição similar** (Jaro-Winkler ≥ 0,93 / ≥ 0,86) | `+30` / `+15` | **Trava anti-homônimo:** nome parecido isoladamente nunca vincula (`keep_separate`, teto 40 pts) |
 | **Conflito na mesma plataforma** (ex.: dois canais distintos no YouTube) | Bloqueio (`0`) | `keep_separate` imediato (`platform_conflict`) |

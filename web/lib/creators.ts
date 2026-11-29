@@ -15,12 +15,45 @@ const campaigns = campaignsData as Campaign[];
 const campaignById = new Map(campaigns.map((c) => [c.id.toLowerCase(), c]));
 
 const creatorByYouTubeHandle = new Map<string, Creator>();
+const youtubeHandleByLookupKey = new Map<string, string>();
+
+function normalizeLookupText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
 for (const creator of catalogCreators) {
-  for (const profile of creator.profiles) {
-    if (profile.platform === "youtube") {
-      creatorByYouTubeHandle.set(profile.handle.trim().toLowerCase(), creator);
+  const youtubeProfile = creator.profiles.find((p) => p.platform === "youtube");
+  if (youtubeProfile) {
+    const ytHandle = youtubeProfile.handle.trim();
+    creatorByYouTubeHandle.set(ytHandle.toLowerCase(), creator);
+
+    // Map catalog name, slug, and all known handles to the official YouTube @handle
+    // so searches for catalogued creators can use channels.list (1 unit) instead of search.list (100 units).
+    const keys = [
+      normalizeLookupText(creator.name),
+      normalizeLookupText(creator.slug),
+      ...creator.profiles.flatMap((p) => {
+        const bare = normalizeLookupText(p.handle.replace(/^@/, ""));
+        return [bare, `@${bare}`];
+      }),
+    ];
+    for (const key of keys) {
+      if (key && !youtubeHandleByLookupKey.has(key)) {
+        youtubeHandleByLookupKey.set(key, ytHandle);
+      }
     }
   }
+}
+
+export function findCatalogYouTubeHandleByQuery(query: string | null | undefined): string | null {
+  if (!query) return null;
+  const normalized = normalizeLookupText(query);
+  if (!normalized) return null;
+  return youtubeHandleByLookupKey.get(normalized) ?? null;
 }
 
 export function getCreator(slug: string): Creator | undefined {

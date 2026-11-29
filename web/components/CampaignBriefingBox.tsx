@@ -18,7 +18,7 @@ const FALLBACK_LABELS: Record<NonNullable<ExplainSuccess["fallbackReason"]>, str
   invalid_format: "Análise determinística local (resposta fora do padrão esperado)",
 };
 
-export default function StartBox({
+export default function CampaignBriefingBox({
   creator,
   profile,
   campaign,

@@ -21,17 +21,18 @@ test("public directory has 15 source-linked profiles per platform", () => {
   for (const creator of creators) {
     assert.match(creator.sourceUrl, /^https:\/\/(www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//);
     assert.match(creator.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(creator.instagramProfile, `${creator.slug} is missing instagramProfile`);
-    assert.match(creator.instagramProfile.handle, /^@[A-Za-z0-9._]+$/);
-    assert.match(creator.instagramProfile.url, /^https:\/\/www\.instagram\.com\//);
-    assert.ok(
-      [`/${creator.instagramProfile.handle.slice(1)}`, `/${creator.instagramProfile.handle}`]
-        .map((path) => path.toLowerCase())
-        .includes(
-          new URL(creator.instagramProfile.url).pathname.replace(/\/$/, "").toLowerCase(),
-        ),
-      `${creator.instagramProfile.handle} does not match ${creator.instagramProfile.url}`,
-    );
+    if (creator.instagramProfile) {
+      assert.match(creator.instagramProfile.handle, /^@[A-Za-z0-9._]+$/);
+      assert.match(creator.instagramProfile.url, /^https:\/\/www\.instagram\.com\//);
+      assert.ok(
+        [`/${creator.instagramProfile.handle.slice(1)}`, `/${creator.instagramProfile.handle}`]
+          .map((path) => path.toLowerCase())
+          .includes(
+            new URL(creator.instagramProfile.url).pathname.replace(/\/$/, "").toLowerCase(),
+          ),
+        `${creator.instagramProfile.handle} does not match ${creator.instagramProfile.url}`,
+      );
+    }
     assert.equal(creator.profiles.length, 1);
     const [profile] = creator.profiles;
     assert.equal(profile.url, creator.sourceUrl);
@@ -50,12 +51,17 @@ test("public directory has 15 source-linked profiles per platform", () => {
   assert.deepEqual(counts, { instagram: 15, youtube: 15, tiktok: 15 });
 });
 
-test("ranking profiles combine public accounts without fabricated metrics", () => {
+test("ranking profiles combine verified public accounts and keep distinct Bruna Tavares profiles separate", () => {
   const rankingCreators = buildCreatorsFromPublicProfiles(creators);
   const anitta = rankingCreators.find((creator) => creator.name === "Anitta");
+  const brunaCards = rankingCreators.filter((creator) => creator.name === "Bruna Tavares");
 
-  assert.equal(rankingCreators.length, 30);
-  assert.equal(new Set(rankingCreators.map((creator) => creator.name)).size, 30);
+  assert.equal(rankingCreators.length, 31);
+  assert.equal(brunaCards.length, 2);
+  assert.deepEqual(
+    brunaCards.map((c) => c.slug).sort(),
+    ["bruna-tavares-instagram", "bruna-tavares-tiktok"],
+  );
   assert.deepEqual(anitta?.channels.sort(), ["instagram", "tiktok"]);
   assert.ok(anitta?.profiles.some((profile) => profile.platform === "instagram" && profile.url === "https://www.instagram.com/anitta/"));
   assert.ok(anitta?.profiles.every((profile) => profile.handle.startsWith("@") && profile.url.startsWith("https://")));

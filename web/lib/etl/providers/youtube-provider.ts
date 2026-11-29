@@ -381,11 +381,20 @@ async function searchAndHydrateChannels(
 
 export async function searchYouTubeChannels(
   rawQuery: string,
-  options: { maxResults?: number; bypassCache?: boolean; retryOptions?: RetryOptions } = {},
+  options: {
+    maxResults?: number;
+    bypassCache?: boolean;
+    preferredHandle?: string | null;
+    retryOptions?: RetryOptions;
+  } = {},
 ): Promise<NormalizedCreatorProfile[]> {
   const parsedInput = parseYouTubeInput(rawQuery);
   const maxResults = options.maxResults ?? 6;
-  const cacheKey = `${parsedInput.kind}:${parsedInput.value.toLowerCase()}:${maxResults}`;
+  const preferredHandle =
+    parsedInput.kind === "query" && options.preferredHandle?.trim()
+      ? options.preferredHandle.trim()
+      : null;
+  const cacheKey = `${parsedInput.kind}:${parsedInput.value.toLowerCase()}:${preferredHandle?.toLowerCase() ?? ""}:${maxResults}`;
 
   if (!options.bypassCache) {
     const cached = searchCache.get(cacheKey);
@@ -405,7 +414,18 @@ export async function searchYouTubeChannels(
       resolved = await searchAndHydrateChannels(parsedInput.value, maxResults, options.retryOptions);
     }
   } else {
-    resolved = await searchAndHydrateChannels(parsedInput.value, maxResults, options.retryOptions);
+    // Quota optimization: when the query matches a known YouTube @handle from the local catalog,
+    // query channels.list directly (1 quota unit) before falling back to search.list (100 units).
+    if (preferredHandle) {
+      resolved = await fetchChannelsByParams(
+        { forHandle: preferredHandle },
+        preferredHandle,
+        options.retryOptions,
+      );
+    }
+    if (resolved.length === 0) {
+      resolved = await searchAndHydrateChannels(parsedInput.value, maxResults, options.retryOptions);
+    }
   }
 
   const normalized = resolved.map(toNormalizedProfile);

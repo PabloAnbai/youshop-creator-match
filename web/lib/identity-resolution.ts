@@ -496,12 +496,12 @@ export function evaluateCuratedGroupIdentity(records: PublicCreator[]): Identity
     };
   }
 
-  const anchors = new Set(
-    records
-      .map((r) => (r.instagramProfile?.url ? normalizeProfileUrl(r.instagramProfile.url) : ""))
-      .filter(Boolean),
-  );
-  if (anchors.size === 1) {
+  const anchorUrls = records
+    .map((r) => (r.instagramProfile?.url ? normalizeProfileUrl(r.instagramProfile.url) : ""))
+    .filter(Boolean);
+  const anchors = new Set(anchorUrls);
+  const hasVerifiedAnchor = anchorUrls.length === records.length && anchors.size === 1;
+  if (hasVerifiedAnchor) {
     signals.push({
       code: "curated_anchor_exact",
       weight: 85,
@@ -562,9 +562,16 @@ export function evaluateCuratedGroupIdentity(records: PublicCreator[]): Identity
     });
   }
 
-  const confidenceScore = Math.min(100, signals.reduce((sum, s) => sum + s.weight, 0));
+  const rawConfidence = Math.min(100, signals.reduce((sum, s) => sum + s.weight, 0));
+  // Without an explicit anchor shared across all records, cap at 75 (suggest_review)
+  // so homonyms sharing name + @handle across networks never auto-merge silently.
+  const confidenceScore = hasVerifiedAnchor ? rawConfidence : Math.min(75, rawConfidence);
   const decision: IdentityDecision =
-    confidenceScore >= 80 ? "auto_link" : confidenceScore >= 55 ? "suggest_review" : "keep_separate";
+    hasVerifiedAnchor && confidenceScore >= 80
+      ? "auto_link"
+      : confidenceScore >= 55
+        ? "suggest_review"
+        : "keep_separate";
 
   return {
     confidenceScore,
@@ -737,15 +744,20 @@ export function scoreYouTubeChannelAgainstCreator(
     };
   }
 
+  // Only promote to auto_link when backed by a verified cross-link or exact same-platform entry.
+  // Coincidence of @handle + display name across different platforms without a cross-link is capped
+  // at 75 pts (suggest_review) to prevent false positives when distinct creators use the same handle.
+  const effectiveScore = hasStrongSignal ? rawScore : Math.min(75, rawScore);
+
   let decision: IdentityDecision = "keep_separate";
-  if (rawScore >= 80 && (hasStrongSignal || (hasExactCrossPlatformHandle && hasNameMatch))) {
+  if (hasStrongSignal && effectiveScore >= 80) {
     decision = "auto_link";
-  } else if (rawScore >= 55) {
+  } else if (effectiveScore >= 55) {
     decision = "suggest_review";
   }
 
   return {
-    confidenceScore: rawScore,
+    confidenceScore: effectiveScore,
     decision,
     ownershipVerified: false,
     signals,

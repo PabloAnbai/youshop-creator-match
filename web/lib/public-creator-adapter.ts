@@ -84,7 +84,7 @@ export function buildCreatorsFromPublicProfiles(records: PublicCreator[]): Creat
 
   return [...grouped.values()].flatMap((group) => {
     const evaluation = evaluateCuratedGroupIdentity(group);
-    if (evaluation.decision === "keep_separate") {
+    if (group.length > 1 && evaluation.decision !== "auto_link") {
       return group.map((record) =>
         createPublicProfileCreator([record], evaluateCuratedGroupIdentity([record])),
       );

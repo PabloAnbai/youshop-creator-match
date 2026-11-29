@@ -30,7 +30,7 @@ export type SemanticAnalysisOutcome = {
   fallbackReason?: "missing_api_key" | "rate_limited" | "api_error" | "invalid_format";
 };
 
-function buildPrompt(
+export function buildSemanticPrompt(
   channel: CreatorChannel,
   videos: PublicVideo[],
   comments: PublicComment[],
@@ -96,6 +96,11 @@ ${JSON.stringify(promptData)}
 Miniaturas anexadas, na ordem: ${thumbnails.map((thumbnail) => thumbnail.videoId).join(", ") || "nenhuma"}`;
 }
 
+export type SemanticGenerator = (params: {
+  model: string;
+  parts: Part[];
+}) => Promise<string | undefined>;
+
 export async function analyzePublicContent(
   channel: CreatorChannel,
   videos: PublicVideo[],
@@ -103,12 +108,13 @@ export async function analyzePublicContent(
   thumbnails: ThumbnailImage[],
   thumbnailsAvailable: number,
   campaign?: Campaign | null,
+  options?: { generateText?: SemanticGenerator },
 ): Promise<SemanticAnalysisOutcome> {
   const commentSampleSize = Math.min(comments.length, MAX_COMMENTS_FOR_MODEL);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 
-  if (!apiKey) {
+  if (!apiKey && !options?.generateText) {
     return {
       analysis: buildDeterministicSemanticFallback(
         channel,
@@ -126,25 +132,29 @@ export async function analyzePublicContent(
     inlineData: { mimeType: thumbnail.mimeType, data: thumbnail.data },
   }));
   const parts: Part[] = [
-    { text: buildPrompt(channel, videos, comments, thumbnails, campaign) },
+    { text: buildSemanticPrompt(channel, videos, comments, thumbnails, campaign) },
     ...imageParts,
   ];
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { timeout: 45_000 },
-  });
-
-  let response: Awaited<ReturnType<typeof ai.models.generateContent>>;
+  let responseText: string | undefined;
   try {
-    response = await ai.models.generateContent({
-      model,
-      contents: [{ role: "user", parts }],
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0.1,
-      },
-    });
+    if (options?.generateText) {
+      responseText = await options.generateText({ model, parts });
+    } else {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { timeout: 45_000 },
+      });
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+        },
+      });
+      responseText = response.text;
+    }
   } catch (error: unknown) {
     const err = error as { status?: number; message?: string; name?: string };
     const isRateLimited =
@@ -162,8 +172,6 @@ export async function analyzePublicContent(
       fallbackReason: isRateLimited ? "rate_limited" : "api_error",
     };
   }
-
-  const responseText = response.text;
   if (!responseText) {
     return {
       analysis: buildDeterministicSemanticFallback(
