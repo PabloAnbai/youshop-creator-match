@@ -1,4 +1,5 @@
 // POST /api/explain — server-only endpoint combining creator + campaign context via Gemini (with deterministic fallback).
+import { clientKey, jsonResponse, readJsonBody } from "@/lib/api-utils";
 import { getCampaign, getCreator } from "@/lib/creators";
 import { ExplainRequestSchema } from "@/lib/etl/schemas";
 import { explainCreator } from "@/lib/gemini";
@@ -7,6 +8,7 @@ import type { CampaignFilterProfile, Channel, ExplainResponse, Niche } from "@/l
 
 const EXPLAIN_LIMIT = 8;
 const EXPLAIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_BODY_BYTES = 4_096;
 const consumeExplainLimit = createRateLimiter(EXPLAIN_LIMIT, EXPLAIN_WINDOW_MS);
 
 function fail(
@@ -15,15 +17,16 @@ function fail(
   message: string,
   headers?: HeadersInit,
 ) {
-  return Response.json({ ok: false, error, message } satisfies ExplainResponse, {
-    status,
-    headers,
-  });
+  return jsonResponse({ ok: false, error, message } satisfies ExplainResponse, status, headers);
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  const parsed = ExplainRequestSchema.safeParse(body);
+  const bodyResult = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!bodyResult.ok) {
+    return fail(bodyResult.status, bodyResult.error, bodyResult.message);
+  }
+
+  const parsed = ExplainRequestSchema.safeParse(bodyResult.body);
   if (!parsed.success) {
     return fail(400, "bad_request", "Envie { slug, campaignId?, profile } válidos.");
   }
@@ -34,11 +37,7 @@ export async function POST(request: Request) {
   }
 
   if (process.env.GEMINI_API_KEY?.trim()) {
-    const clientKey =
-      request.headers.get("x-real-ip")?.trim() ||
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
-    const rateLimit = consumeExplainLimit(clientKey);
+    const rateLimit = consumeExplainLimit(clientKey(request));
     if (!rateLimit.allowed) {
       return fail(
         429,
@@ -58,5 +57,5 @@ export async function POST(request: Request) {
   const campaign = getCampaign(parsed.data.campaignId ?? profile.campaignId);
   const explanation = await explainCreator(creator, profile, campaign);
 
-  return Response.json(explanation satisfies ExplainResponse, { status: 200 });
+  return jsonResponse(explanation satisfies ExplainResponse, 200);
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   DISALLOWED_IDENTITY_TECHNIQUES,
+  evaluateCuratedGroupIdentity,
   extractDeclaredSocialLinks,
   jaroWinklerSimilarity,
   normalizeAndValidateBrTaxId,
@@ -112,7 +113,7 @@ test("live YouTube channel resolves catalog matches via cross-links, exact handl
   const manual = catalog.find((c) => c.name === "Manual do Mundo");
   assert.ok(niina && juliette && manual);
 
-  // 1. Auto-link via exact cross-platform handle + high name similarity (even when catalog only has IG/TikTok)
+  // 1. Exact cross-platform handle + high name similarity WITHOUT declared cross-link -> suggest_review (capped at 75 pts to block homonym collisions like @brunatavares)
   const niinaExactHandle = resolveCatalogMatchForYouTubeChannel(
     {
       handle: "@niinasecrets",
@@ -122,8 +123,8 @@ test("live YouTube channel resolves catalog matches via cross-links, exact handl
     catalog,
   );
   assert.equal(niinaExactHandle?.catalogSlug, niina.slug);
-  assert.equal(niinaExactHandle?.decision, "auto_link");
-  assert.equal(niinaExactHandle?.confidenceScore, 90);
+  assert.equal(niinaExactHandle?.decision, "suggest_review");
+  assert.equal(niinaExactHandle?.confidenceScore, 75);
   assert.equal(niinaExactHandle?.ownershipVerified, false);
 
   // 2. Auto-link via official declared cross-link in YouTube description even if YouTube handle differs
@@ -192,4 +193,27 @@ test("curated multi-platform profiles carry auditable identityResolution metadat
   assert.ok(
     DISALLOWED_IDENTITY_TECHNIQUES.some((t) => t.technique.toLowerCase().includes("sherlock")),
   );
+
+  // Unanchored homonym + identical @handle across platforms never auto-links
+  const unanchoredPair = evaluateCuratedGroupIdentity([
+    {
+      slug: "bruna-tavares-instagram",
+      name: "Bruna Tavares",
+      category: "Beleza",
+      instagramProfile: { handle: "@brunatavares", url: "https://www.instagram.com/brunatavares/" },
+      profiles: [{ platform: "instagram", handle: "@brunatavares", url: "https://www.instagram.com/brunatavares/" }],
+      sourceUrl: "https://www.instagram.com/brunatavares/",
+      checkedAt: "2026-11-29",
+    },
+    {
+      slug: "bruna-tavares-tiktok",
+      name: "Bruna Tavares",
+      category: "Beleza",
+      profiles: [{ platform: "tiktok", handle: "@brunatavares", url: "https://www.tiktok.com/@brunatavares/" }],
+      sourceUrl: "https://www.tiktok.com/@brunatavares/",
+      checkedAt: "2026-11-29",
+    },
+  ]);
+  assert.equal(unanchoredPair.decision, "suggest_review");
+  assert.equal(unanchoredPair.confidenceScore, 75);
 });

@@ -1,12 +1,17 @@
 // POST /api/analyze/youtube
 // Orchestrates YouTube Data API v3 ETL, deterministic metrics, optional YouShop campaign fit/CONAR check,
 // and multimodal Gemini semantic analysis (with deterministic fallback).
+import { clientKey, jsonResponse, readJsonBody } from "@/lib/api-utils";
 import {
   buildCampaignFitAssessment,
   calculatePublicMetrics,
   type CreatorAnalysisReport,
 } from "@/lib/creator-analysis";
-import { getCampaign, resolveYouTubeIdentityInCatalog } from "@/lib/creators";
+import {
+  findCatalogYouTubeHandleByQuery,
+  getCampaign,
+  resolveYouTubeIdentityInCatalog,
+} from "@/lib/creators";
 import { analyzePublicContent } from "@/lib/creator-semantic";
 import { PLATFORM_CAPABILITIES } from "@/lib/etl/providers/oauth-providers";
 import { YouTubeAnalyzeRequestSchema } from "@/lib/etl/schemas";
@@ -24,48 +29,16 @@ const REQUEST_WINDOW_MS = 15 * 60 * 1000;
 const consumeAnalysisLimit = createRateLimiter(REQUEST_LIMIT, REQUEST_WINDOW_MS);
 const MAX_BODY_BYTES = 4_096;
 
-function jsonResponse(body: unknown, status: number, headers?: HeadersInit) {
-  const responseHeaders = new Headers(headers);
-  responseHeaders.set("Cache-Control", "no-store");
-  return Response.json(body, {
-    status,
-    headers: responseHeaders,
-  });
-}
-
-function clientKey(request: Request): string {
-  return (
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
-
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  const bodyResult = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!bodyResult.ok) {
     return jsonResponse(
-      { ok: false, error: "bad_request", message: "A solicitação excede o limite permitido." },
-      413,
+      { ok: false, error: bodyResult.error, message: bodyResult.message },
+      bodyResult.status,
     );
   }
 
-  const rawBody = await request.text();
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse(
-      { ok: false, error: "bad_request", message: "A solicitação excede o limite permitido." },
-      413,
-    );
-  }
-
-  let decodedBody: unknown;
-  try {
-    decodedBody = JSON.parse(rawBody);
-  } catch {
-    return jsonResponse({ ok: false, error: "bad_request", message: "Envie um JSON válido." }, 400);
-  }
-
-  const parsedRequest = YouTubeAnalyzeRequestSchema.safeParse(decodedBody);
+  const parsedRequest = YouTubeAnalyzeRequestSchema.safeParse(bodyResult.body);
   if (!parsedRequest.success) {
     return jsonResponse(
       {
@@ -94,11 +67,13 @@ export async function POST(request: Request) {
 
   const { channelId, queryOrHandle, handle, campaignId } = parsedRequest.data;
   const campaign = getCampaign(campaignId);
+  const rawTarget = queryOrHandle ?? handle;
+  const catalogHandle = !channelId ? findCatalogYouTubeHandleByQuery(rawTarget) : null;
 
   try {
     const data = await collectYouTubeCreatorData({
       channelId,
-      queryOrHandle: queryOrHandle ?? handle,
+      queryOrHandle: catalogHandle ?? rawTarget,
     });
     const metrics = calculatePublicMetrics(
       data.videos,

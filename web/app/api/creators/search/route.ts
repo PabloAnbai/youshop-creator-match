@@ -1,6 +1,7 @@
 // GET /api/creators/search?q=<query>
-// Server-side creator search backed by YouTube Data API v3 (with Zod validation, rate-limit, and TTL cache).
-import { resolveYouTubeIdentityInCatalog } from "@/lib/creators";
+// Server-side creator search backed by YouTube Data API v3 (with Zod validation, rate-limit, quota optimization, and TTL cache).
+import { clientKey, jsonResponse } from "@/lib/api-utils";
+import { findCatalogYouTubeHandleByQuery, resolveYouTubeIdentityInCatalog } from "@/lib/creators";
 import { PLATFORM_CAPABILITIES } from "@/lib/etl/providers/oauth-providers";
 import { CreatorSearchQuerySchema } from "@/lib/etl/schemas";
 import { createRateLimiter } from "@/lib/rate-limit";
@@ -14,20 +15,6 @@ import {
 const SEARCH_LIMIT = 20;
 const SEARCH_WINDOW_MS = 10 * 60 * 1000;
 const consumeSearchLimit = createRateLimiter(SEARCH_LIMIT, SEARCH_WINDOW_MS);
-
-function jsonResponse(body: unknown, status: number, headers?: HeadersInit) {
-  const responseHeaders = new Headers(headers);
-  responseHeaders.set("Cache-Control", "no-store");
-  return Response.json(body, { status, headers: responseHeaders });
-}
-
-function clientKey(request: Request): string {
-  return (
-    request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -59,7 +46,11 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchYouTubeChannels(parsedQuery.data.q, { maxResults: 6 });
+    const preferredHandle = findCatalogYouTubeHandleByQuery(parsedQuery.data.q);
+    const results = await searchYouTubeChannels(parsedQuery.data.q, {
+      maxResults: 6,
+      preferredHandle,
+    });
     const enriched = results.map((profile) => {
       const identityMatch = resolveYouTubeIdentityInCatalog({
         externalId: profile.externalId,
