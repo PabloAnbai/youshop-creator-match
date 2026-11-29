@@ -10,31 +10,16 @@ const makeCreator = (slug: string, over: Partial<Creator> = {}): Creator => ({
   slug,
   name: slug,
   handle: `@${slug}`,
+  profiles: [{ platform: "instagram", handle: `@${slug}`, url: `https://www.instagram.com/${slug}/` }],
   city: "São Paulo, SP",
-  followers: 50_000,
   niches: ["cosmeticos"],
   channels: ["instagram"],
-  maturity: "em-crescimento",
-  engagementRate: 5.0,
-  estimatedConversionTier: "medio",
-  avgConversionNote: "Conversão estável",
-  avgMonthlySales: 100,
-  refundOrChargebackRisk: "baixo",
-  adComplianceScore: 90,
-  disclosureNotes: "Usa #publi corretamente",
   bestFormats: ["Reels tutorial"],
-  summary: "Creator simulado",
-  audienceProfile: "Público geral",
-  commissionModel: "CPA 18%",
-  recentPerformance: {
-    period: "Últimos 90 dias (simulado)",
-    clicks: 5000,
-    conversions: 150,
-    approvalRate: 96,
-    avgTicketBrl: 120,
-  },
+  summary: "Perfil público",
   briefingChecklist: ["Checklist 1"],
-  simulated: true,
+  category: "Beleza",
+  sourceUrl: "https://www.instagram.com/example/",
+  checkedAt: "2026-11-27",
   ...over,
 });
 
@@ -58,27 +43,6 @@ const serumCampaign: Campaign = {
   description: "Skincare acessível",
 };
 
-test("compliance floor and refund risk exclude non-conforming creators", () => {
-  const list = [
-    makeCreator("safe", { adComplianceScore: 94, refundOrChargebackRisk: "baixo" }),
-    makeCreator("mid", { adComplianceScore: 80, refundOrChargebackRisk: "medio" }),
-    makeCreator("risky", { adComplianceScore: 62, refundOrChargebackRisk: "alto" }),
-  ];
-
-  assert.deepEqual(
-    rankCreators(list, makeProfile({ minComplianceScore: 85 })).map((r) => r.creator.slug),
-    ["safe"],
-  );
-  assert.deepEqual(
-    rankCreators(list, makeProfile({ maxRefundRisk: "medio" })).map((r) => r.creator.slug),
-    ["safe", "mid"],
-  );
-  assert.deepEqual(
-    rankCreators(list, makeProfile({ maxRefundRisk: "baixo" })).map((r) => r.creator.slug),
-    ["safe"],
-  );
-});
-
 test("campaign context filters to matching niches when profile niches are empty", () => {
   const list = [
     makeCreator("beauty", { niches: ["cosmeticos"], channels: ["instagram"] }),
@@ -93,23 +57,21 @@ test("campaign context filters to matching niches when profile niches are empty"
   assert.deepEqual(ranked[0].matchedNiches, ["cosmeticos"]);
 });
 
-test("explicit niches, channels, and maturities filter deterministically", () => {
+test("explicit niches and channels filter deterministically", () => {
   const list = [
     makeCreator("ig-init", {
       niches: ["suplementos"],
       channels: ["instagram"],
-      maturity: "iniciante",
     }),
     makeCreator("tt-rec", {
       niches: ["suplementos", "fitness"],
       channels: ["tiktok", "instagram"],
-      maturity: "recorrente",
     }),
   ];
 
   const ranked = rankCreators(
     list,
-    makeProfile({ niches: ["suplementos"], channels: ["tiktok"], maturities: ["recorrente"] }),
+    makeProfile({ niches: ["suplementos"], channels: ["tiktok"] }),
   );
   assert.deepEqual(
     ranked.map((r) => r.creator.slug),
@@ -117,21 +79,15 @@ test("explicit niches, channels, and maturities filter deterministically", () =>
   );
 });
 
-test("ranking rewards niche + channel alignment, compliance, and conversion", () => {
+test("ranking rewards niche and public channel alignment", () => {
   const list = [
     makeCreator("partial", {
       niches: ["cosmeticos"],
       channels: ["blog"],
-      adComplianceScore: 76,
-      estimatedConversionTier: "baixo",
-      avgMonthlySales: 40,
     }),
     makeCreator("strong", {
       niches: ["cosmeticos", "cuidados-pessoais"],
       channels: ["instagram", "tiktok"],
-      adComplianceScore: 96,
-      estimatedConversionTier: "alto",
-      avgMonthlySales: 200,
     }),
   ];
 
@@ -139,4 +95,24 @@ test("ranking rewards niche + channel alignment, compliance, and conversion", ()
   assert.equal(ranked[0].creator.slug, "strong");
   assert.ok(ranked[0].score > ranked[1].score);
   assert.ok(ranked[0].score <= 100);
+});
+
+test("productType filter deterministically separates physical and digital product niches", () => {
+  const list = [
+    makeCreator("beauty", { niches: ["cosmeticos"], channels: ["instagram"] }),
+    makeCreator("saas", { niches: ["softwares", "tech"], channels: ["youtube"] }),
+    makeCreator("comedy", { niches: ["entretenimento"], channels: ["tiktok"] }),
+  ];
+
+  const physical = rankCreators(list, makeProfile({ productType: "fisico" }));
+  assert.deepEqual(
+    physical.map((r) => r.creator.slug),
+    ["beauty"],
+  );
+
+  const digital = rankCreators(list, makeProfile({ productType: "digital" }));
+  assert.deepEqual(
+    digital.map((r) => r.creator.slug),
+    ["saas"],
+  );
 });

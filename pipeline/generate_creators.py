@@ -1,8 +1,7 @@
-"""Generate simulated YouShop Creator Match datasets for web/public/data/.
+"""Generate YouShop Creator Match campaign reference data for web/public/data/.
 
 Standard library only. Writes:
 - web/public/data/campaigns.json (6 reference campaigns)
-- web/public/data/creators.json  (26 simulated Brazilian creators)
 """
 
 from __future__ import annotations
@@ -858,44 +857,21 @@ CREATORS = [
 
 
 def validate() -> None:
-    assert len(CREATORS) >= 24, f"Expected >= 24 creators, got {len(CREATORS)}"
-    ids = set()
-    slugs = set()
-    handles = set()
-    seen_niches = set()
-    seen_channels = set()
-    for c in CREATORS:
-        assert c["id"] not in ids
-        assert c["slug"] not in slugs
-        assert c["handle"] not in handles
-        ids.add(c["id"])
-        slugs.add(c["slug"])
-        handles.add(c["handle"])
-        assert set(c["niches"]).issubset(VALID_NICHES), f"Invalid niche in {c['id']}"
-        assert set(c["channels"]).issubset(VALID_CHANNELS), f"Invalid channel in {c['id']}"
-        assert c["maturity"] in VALID_MATURITIES
-        assert c["estimatedConversionTier"] in VALID_TIERS
-        assert c["refundOrChargebackRisk"] in VALID_TIERS
-        assert 0 <= c["adComplianceScore"] <= 100
-        seen_niches.update(c["niches"])
-        seen_channels.update(c["channels"])
-    assert seen_niches == VALID_NICHES, f"Missing niches: {VALID_NICHES - seen_niches}"
-    assert seen_channels == VALID_CHANNELS, f"Missing channels: {VALID_CHANNELS - seen_channels}"
+    assert len(CAMPAIGNS) >= 6
+    for campaign in CAMPAIGNS:
+        assert set(campaign["niches"]).issubset(VALID_NICHES)
+        assert set(campaign["preferredChannels"]).issubset(VALID_CHANNELS)
+        assert set(campaign["recommendedMaturities"]).issubset(VALID_MATURITIES)
 
 
 def main() -> None:
     validate()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    creators_payload = [{**c, "simulated": True} for c in CREATORS]
-    (OUT_DIR / "creators.json").write_text(
-        json.dumps(creators_payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
     (OUT_DIR / "campaigns.json").write_text(
         json.dumps(CAMPAIGNS, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"Generated {len(creators_payload)} creators and {len(CAMPAIGNS)} campaigns in {OUT_DIR}")
+    print(f"Generated {len(CAMPAIGNS)} campaign references in {OUT_DIR}")
 
 
 if __name__ == "__main__":

@@ -1,96 +1,96 @@
-import type { Creator, Niche, PublicCreator } from "./types";
+import {
+  evaluateCuratedGroupIdentity,
+  normalizeProfileUrl,
+} from "./identity-resolution";
+import type { Creator, IdentityResolutionSummary, Niche, PublicCreator } from "./types";
 
 const CATEGORY_NICHES: Record<string, Niche[]> = {
   Beleza: ["cosmeticos", "cuidados-pessoais"],
-  "Cinema e entretenimento": ["cursos"],
-  "Ciência e cultura pop": ["tech", "cursos"],
-  "Ciência e educação": ["tech", "cursos"],
-  Comédia: ["cursos"],
-  "Cultura pop": ["tech", "cursos"],
-  Entretenimento: ["cursos"],
+  "Cinema e entretenimento": ["entretenimento"],
+  "Ciência e cultura pop": ["educacao", "entretenimento"],
+  "Ciência e educação": ["educacao", "cursos"],
+  Comédia: ["entretenimento"],
+  "Cultura pop": ["entretenimento", "tech"],
+  Entretenimento: ["entretenimento"],
   Finanças: ["produtividade", "cursos"],
-  Games: ["tech"],
+  Games: ["tech", "entretenimento"],
   Lifestyle: ["moda", "acessorios"],
-  Música: ["cursos"],
+  Música: ["entretenimento"],
   Tecnologia: ["tech", "softwares"],
-  "Tecnologia e entretenimento": ["tech", "cursos"],
+  "Tecnologia e entretenimento": ["tech", "entretenimento"],
 };
 
-function stableSeed(value: string): number {
-  let seed = 0;
-  for (const character of value) {
-    seed = (seed * 31 + character.charCodeAt(0)) >>> 0;
-  }
-  return seed;
-}
-
-function createSimulatedCreator(records: PublicCreator[]): Creator {
+function createPublicProfileCreator(
+  records: PublicCreator[],
+  identityResolution: IdentityResolutionSummary,
+): Creator {
   const first = records[0];
-  const seed = stableSeed(first.slug);
   const profiles = new Map(
-    records.flatMap((record) => record.profiles.map((profile) => [profile.platform, profile] as const)),
+    records.flatMap((record) =>
+      record.profiles.map((profile) => [profile.platform, profile] as const),
+    ),
   );
-  const channels = [...profiles.keys()];
-  const niches = CATEGORY_NICHES[first.category] ?? [];
-  const tiers = ["baixo", "medio", "alto"] as const;
-  const maturityLevels = ["iniciante", "em-crescimento", "recorrente"] as const;
-  const clicks = 1000 + (seed % 9000);
-  const conversions = Math.max(1, Math.round(clicks * (2 + (seed % 4)) / 100));
+  const socialProfiles = [...profiles.values()];
+  const channels = [...new Set(socialProfiles.map((profile) => profile.platform))];
+  const niches = CATEGORY_NICHES[first.category] ?? ["entretenimento"];
 
   return {
     id: `public-${first.slug}`,
     slug: first.slug,
     name: first.name,
-    handle: first.instagramProfile.handle,
-    instagramProfile: first.instagramProfile,
+    handle: socialProfiles[0]?.handle ?? `@${first.slug}`,
+    profiles: socialProfiles,
     city: "Não informada",
-    followers: 50000 + (seed % 900000),
     niches,
     channels,
-    maturity: maturityLevels[seed % maturityLevels.length],
-    engagementRate: 2 + (seed % 71) / 10,
-    estimatedConversionTier: tiers[seed % tiers.length],
-    avgConversionNote:
-      "Conversões e vendas são simuladas para demonstração e não representam dados deste perfil.",
-    avgMonthlySales: 10 + (seed % 240),
-    refundOrChargebackRisk: tiers[(seed >>> 2) % tiers.length],
-    adComplianceScore: 65 + (seed % 36),
-    disclosureNotes:
-      "A conformidade publicitária não foi auditada; este indicador é apenas uma simulação.",
     bestFormats: channels.map((channel) => {
-      if (channel === "instagram") return "Stories e Reels (formato de exemplo)";
-      if (channel === "tiktok") return "Vídeo curto (formato de exemplo)";
-      return "Vídeo explicativo (formato de exemplo)";
+      if (channel === "instagram") return "Stories e Reels";
+      if (channel === "tiktok") return "Vídeo curto";
+      return "Vídeo explicativo";
     }),
-    summary: `Perfil público de ${first.category}. Classificação e indicadores de desempenho são simulados para demonstração.`,
-    audienceProfile:
-      "Não verificado; a segmentação de público é simulada e não descreve a audiência real deste perfil.",
-    commissionModel: "Modelo de comissão simulado; não representa uma proposta ou contrato real.",
-    recentPerformance: {
-      period: "Dados simulados para demonstração",
-      clicks,
-      conversions,
-      approvalRate: 60 + (seed % 41),
-      avgTicketBrl: 50 + (seed % 350),
-    },
+    summary: `Perfil público catalogado na categoria ${first.category}.`,
     briefingChecklist: [
       "Validar dados e audiência diretamente com a pessoa antes de qualquer campanha.",
-      "Confirmar requisitos de divulgação publicitária e uso de #publi.",
-      "Não apresentar métricas simuladas como resultados reais.",
+      "Confirmar requisitos de divulgação publicitária e uso de #publi (CONAR).",
+      "Definir link exclusivo rastreável YouShop e regras de comissão antes da ativação.",
     ],
-    simulated: true,
+    category: first.category,
+    sourceUrl: first.sourceUrl,
+    checkedAt: first.checkedAt,
+    identityResolution,
   };
+}
+
+function canonicalCreatorIdentity(record: PublicCreator): string {
+  const instagramUrl = record.instagramProfile?.url?.trim();
+  if (instagramUrl) {
+    return `ig:${normalizeProfileUrl(instagramUrl)}`;
+  }
+  const firstProfile = record.profiles[0];
+  if (firstProfile?.url) {
+    return `${firstProfile.platform}:${normalizeProfileUrl(firstProfile.url)}`;
+  }
+  return `slug:${record.slug.trim().toLowerCase()}`;
 }
 
 export function buildCreatorsFromPublicProfiles(records: PublicCreator[]): Creator[] {
   const grouped = new Map<string, PublicCreator[]>();
   for (const record of records) {
-    const group = grouped.get(record.name) ?? [];
+    const identity = canonicalCreatorIdentity(record);
+    const group = grouped.get(identity) ?? [];
     group.push(record);
-    grouped.set(record.name, group);
+    grouped.set(identity, group);
   }
 
-  return [...grouped.values()].map(createSimulatedCreator);
+  return [...grouped.values()].flatMap((group) => {
+    const evaluation = evaluateCuratedGroupIdentity(group);
+    if (evaluation.decision === "keep_separate") {
+      return group.map((record) =>
+        createPublicProfileCreator([record], evaluateCuratedGroupIdentity([record])),
+      );
+    }
+    return [createPublicProfileCreator(group, evaluation)];
+  });
 }
 
 export function createCreatorLookup(creators: Creator[]): (slug: string) => Creator | undefined {

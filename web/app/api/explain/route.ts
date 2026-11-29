@@ -1,16 +1,9 @@
 // POST /api/explain — server-only endpoint combining creator + campaign context via Gemini (with deterministic fallback).
 import { getCampaign, getCreator } from "@/lib/creators";
+import { ExplainRequestSchema } from "@/lib/etl/schemas";
 import { explainCreator } from "@/lib/gemini";
-import {
-  CHANNELS,
-  COMPLIANCE_FLOORS,
-  MATURITIES,
-  NICHES,
-  type CampaignFilterProfile,
-  type ExplainRequest,
-  type ExplainResponse,
-} from "@/lib/types";
 import { createRateLimiter } from "@/lib/rate-limit";
+import type { CampaignFilterProfile, Channel, ExplainResponse, Niche } from "@/lib/types";
 
 const EXPLAIN_LIMIT = 8;
 const EXPLAIN_WINDOW_MS = 15 * 60 * 1000;
@@ -28,42 +21,16 @@ function fail(
   });
 }
 
-function isValidProfile(p: unknown): p is CampaignFilterProfile {
-  if (!p || typeof p !== "object") return false;
-  const r = p as CampaignFilterProfile;
-  return (
-    (r.campaignId === null || r.campaignId === undefined || typeof r.campaignId === "string") &&
-    Array.isArray(r.niches) &&
-    r.niches.every((n) => NICHES.includes(n)) &&
-    Array.isArray(r.channels) &&
-    r.channels.every((c) => CHANNELS.includes(c)) &&
-    Array.isArray(r.maturities) &&
-    r.maturities.every((m) => MATURITIES.includes(m)) &&
-    COMPLIANCE_FLOORS.includes(r.minComplianceScore) &&
-    (r.maxRefundRisk === "any" || r.maxRefundRisk === "baixo" || r.maxRefundRisk === "medio")
-  );
-}
-
-function isRequest(b: unknown): b is ExplainRequest {
-  if (!b || typeof b !== "object") return false;
-  const r = b as ExplainRequest;
-  return (
-    typeof r.slug === "string" &&
-    r.slug.trim().length > 0 &&
-    (r.campaignId === undefined || r.campaignId === null || typeof r.campaignId === "string") &&
-    isValidProfile(r.profile)
-  );
-}
-
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  if (!isRequest(body)) {
+  const parsed = ExplainRequestSchema.safeParse(body);
+  if (!parsed.success) {
     return fail(400, "bad_request", "Envie { slug, campaignId?, profile } válidos.");
   }
 
-  const creator = getCreator(body.slug.trim());
+  const creator = getCreator(parsed.data.slug);
   if (!creator) {
-    return fail(404, "not_found", `Creator "${body.slug}" não encontrado no diretório público.`);
+    return fail(404, "not_found", `Creator "${parsed.data.slug}" não encontrado no diretório público.`);
   }
 
   if (process.env.GEMINI_API_KEY?.trim()) {
@@ -82,8 +49,14 @@ export async function POST(request: Request) {
     }
   }
 
-  const campaign = getCampaign(body.campaignId ?? body.profile.campaignId);
-  const explanation = await explainCreator(creator, body.profile, campaign);
+  const profile: CampaignFilterProfile = {
+    campaignId: parsed.data.profile.campaignId ?? null,
+    productType: parsed.data.profile.productType,
+    niches: parsed.data.profile.niches as Niche[],
+    channels: parsed.data.profile.channels as Channel[],
+  };
+  const campaign = getCampaign(parsed.data.campaignId ?? profile.campaignId);
+  const explanation = await explainCreator(creator, profile, campaign);
 
   return Response.json(explanation satisfies ExplainResponse, { status: 200 });
 }

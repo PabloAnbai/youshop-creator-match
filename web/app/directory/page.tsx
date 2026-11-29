@@ -1,8 +1,17 @@
 import Link from "next/link";
 import publicCreatorsData from "@/public/data/public-creators.json";
 import type { PublicCreator, PublicCreatorPlatform } from "@/lib/types";
+import { buildCreatorsFromPublicProfiles } from "@/lib/public-creator-adapter";
 
 const publicCreators = publicCreatorsData as PublicCreator[];
+const profileDetailSlugs = new Map(
+  buildCreatorsFromPublicProfiles(publicCreators).flatMap((creator) =>
+    creator.profiles.map((profile) => [
+      profile.url.replace(/\/+$/, "").toLowerCase(),
+      creator.slug,
+    ]),
+  ),
+);
 const platforms: { id: PublicCreatorPlatform; label: string }[] = [
   { id: "instagram", label: "Instagram" },
   { id: "youtube", label: "YouTube" },
@@ -52,6 +61,7 @@ export default function DirectoryPage() {
               {creators.map((creator) => {
                 const profile = creator.profiles.find((item) => item.platform === id);
                 if (!profile) return null;
+                const detailSlug = profileDetailSlugs.get(profile.url.replace(/\/+$/, "").toLowerCase());
 
                 return (
                   <li
@@ -59,33 +69,23 @@ export default function DirectoryPage() {
                     className="space-y-2 rounded-xl border border-line bg-card p-4"
                   >
                     <h3 className="font-semibold">
-                      <a
-                        href={creator.instagramProfile.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline-offset-2 hover:underline"
-                        aria-label={`Abrir o Instagram de ${creator.name} em nova aba`}
-                      >
-                        {creator.name}
-                      </a>
+                      {detailSlug ? (
+                        <Link href={`/creators/${detailSlug}`} className="underline-offset-2 hover:underline">
+                          {creator.name}
+                        </Link>
+                      ) : (
+                        creator.name
+                      )}
                     </h3>
                     <p className="text-xs text-muted">{creator.category}</p>
                     <a
                       href={profile.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-brand-lime-text underline-offset-2 hover:underline"
+                      aria-label={`Abrir ${label} ${profile.handle} de ${creator.name} em nova aba`}
                     >
-                      {label} <span aria-hidden="true">↗</span>
-                    </a>
-                    <a
-                      href={creator.instagramProfile.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
-                      aria-label={`Abrir o Instagram de ${creator.name} (${creator.instagramProfile.handle})`}
-                    >
-                      {creator.instagramProfile.handle}
+                      {profile.handle} · {label} <span aria-hidden="true">↗</span>
                     </a>
                     <p className="text-xs text-muted">
                       Fonte verificada em {formatDate(creator.checkedAt)}

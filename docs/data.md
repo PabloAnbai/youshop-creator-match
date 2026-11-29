@@ -8,7 +8,7 @@
 |---|---|
 | `slug` | Identificador estável do registro |
 | `name` | Nome público exibido |
-| `category` | Categoria de demonstração usada para gerar filtros sintéticos |
+| `category` | Categoria cadastrada no diretório; não é uma classificação verificada |
 | `instagramProfile` | Link público do Instagram usado pelo nome e pelo @ |
 | `profiles` | Conta e URL na plataforma representada por este registro |
 | `sourceUrl` | URL da fonte pública consultada |
@@ -18,15 +18,19 @@ O catálogo tem 45 registros, 15 em cada plataforma. Algumas pessoas aparecem em
 
 Os testes verificam contagem, formato, correspondência entre @ e URL e data. Isso não comprova que cada conta pertence à pessoa listada. Até uma checagem de identidade baseada em fontes confiáveis, o catálogo não deve ser descrito como totalmente verificado.
 
-## Métricas sintéticas
+## Análise dinâmica do YouTube
 
-`web/lib/public-creator-adapter.ts` cria o contrato `Creator` para o ranqueamento. Seguidores, engajamento, conversões, vendas, risco, conformidade, maturidade e categorias são valores determinísticos de demonstração; não são dados reais das pessoas listadas.
+`web/app/api/analyze/youtube` consulta a YouTube Data API v3 no momento da solicitação. `web/lib/creator-analysis.ts` calcula medianas de views, engajamento público, views/dia e sinais relativos a inscritos a partir das contagens realmente retornadas pela API.
 
-`web/public/data/creators.json` é o catálogo sintético legado produzido pelo gerador Python. A página inicial e `/api/explain` não o usam. Campanhas vêm de `web/public/data/campaigns.json` e também são sintéticas.
+`web/lib/creator-semantic.ts` usa Gemini no servidor para analisar uma amostra limitada de títulos, descrições, comentários públicos e miniaturas. Comentários são enviados sem identidade do autor e não são armazenados pelo app. Resultados de IA são inferências e exigem revisão humana. Mais detalhes e limites estão em [`analysis.md`](./analysis.md).
+
+`web/public/data/creators.json` e `pipeline/generate_creators.py` são fixtures legadas e não são fonte para a análise dinâmica. Campanhas em `web/public/data/campaigns.json` são dados de referência locais.
 
 ## Atualização segura
 
 - Para adicionar um perfil, use URL pública, registre a fonte e atualize `checkedAt`.
 - Confirme a correspondência entre pessoa, @ e URL antes de descrever a conta como verificada.
-- Não estime nem invente métricas comerciais ou de audiência a partir de páginas públicas.
+- Não estime nem invente métricas comerciais a partir de páginas públicas.
+- Preserve campos indisponíveis como `null`; não os converta em zero.
+- Não descreva outliers estatísticos como fraude ou prova de tráfego artificial.
 - Depois de alterar contratos, atualize `web/lib/types.ts`, os testes e esta documentação.

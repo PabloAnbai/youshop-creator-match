@@ -11,31 +11,16 @@ const creator: Creator = {
   slug: "creator-teste",
   name: "Marina Teste",
   handle: "@marinateste",
+  profiles: [{ platform: "instagram", handle: "@marinateste", url: "https://www.instagram.com/marinateste/" }],
   city: "São Paulo, SP",
-  followers: 42000,
   niches: ["suplementos", "fitness"],
   channels: ["tiktok", "instagram"],
-  maturity: "em-crescimento",
-  engagementRate: 5.5,
-  estimatedConversionTier: "alto",
-  avgConversionNote: "Boa resposta em rotina pós-treino.",
-  avgMonthlySales: 120,
-  refundOrChargebackRisk: "medio",
-  adComplianceScore: 72,
-  disclosureNotes: "Precisa reforçar #publi nos primeiros 3 segundos.",
   bestFormats: ["POV rotina de treino"],
   summary: "Criadora focada em musculação prática.",
-  audienceProfile: "Jovens adultos 20-34",
-  commissionModel: "CPA 15%",
-  recentPerformance: {
-    period: "Últimos 90 dias (simulado)",
-    clicks: 9000,
-    conversions: 300,
-    approvalRate: 91,
-    avgTicketBrl: 98,
-  },
   briefingChecklist: ["Enviar laudo do lote.", "Validar roteiro antes da gravação."],
-  simulated: true,
+  category: "Ciência e educação",
+  sourceUrl: "https://www.tiktok.com/@marinateste",
+  checkedAt: "2026-11-27",
 };
 
 const campaign: Campaign = {
@@ -53,11 +38,11 @@ const campaign: Campaign = {
   description: "Suplemento puro",
 };
 
-test("complianceAlertsFor flags low compliance, refund risk, and campaign alert", () => {
+test("complianceAlertsFor includes validation and campaign alert", () => {
   const alerts = complianceAlertsFor(creator, campaign);
   assert.equal(alerts.length, 3);
-  assert.match(alerts[0], /72\/100/);
-  assert.match(alerts[1], /Risco medio/);
+  assert.match(alerts[0], /dados de audiência/i);
+  assert.match(alerts[1], /#publi/i);
   assert.match(alerts[2], /Creatina Pura/);
 });
 
@@ -69,7 +54,7 @@ test("buildDeterministicBriefing and buildDeterministicAnalysis produce structur
   const analysis = buildDeterministicAnalysis(creator, EMPTY_PROFILE, campaign);
   assert.match(analysis.whyMatch, /Marina Teste/);
   assert.match(analysis.suggestedAngle, /POV rotina de treino/);
-  assert.ok(analysis.attentionAndEthics.some((a) => /dados simulados/i.test(a)));
+  assert.ok(analysis.attentionAndEthics.some((a) => /dados comerciais não informados/i.test(a)));
 });
 
 test("parseExplainJson extracts valid JSON even with surrounding prose", () => {
@@ -77,7 +62,7 @@ test("parseExplainJson extracts valid JSON even with surrounding prose", () => {
     "whyMatch": "Ótimo fit de nicho e canal.",
     "suggestedAngle": "Mostrar uso diário pós-treino.",
     "briefingIdeas": ["Enviar amostra", "Usar cupom rastreável"],
-    "attentionAndEthics": ["Exigir #publi", "Dados simulados exigem revisão humana"]
+    "attentionAndEthics": ["Exigir #publi", "Dados comerciais exigem revisão humana"]
   }\n\`\`\``;
   const parsed = parseExplainJson(raw);
   assert.ok(parsed);

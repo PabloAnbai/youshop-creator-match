@@ -1,13 +1,17 @@
 # AGENTS.md — YouShop Creator Match
 
-YouShop Creator Match is a demonstration MVP that ranks simulated creators against campaigns. Read `README.md` for product context.
+YouShop Creator Match is an MVP that curates public creator links and analyzes authorized YouTube public data. Read `README.md` and `docs/analysis.md` for product context and data boundaries.
 
 ## Language and data
 - Keep identifiers, comments, logs, and code contracts in English.
 - Keep website copy and LLM prompt prose in Brazilian Portuguese.
-- Public creator names and links are source-linked; creator metrics and campaign records are synthetic. Do not describe simulated data as real.
+- Public creator names, links, and categories are manually catalogued; they do not prove account ownership or endorsement.
+- Do not invent creator metrics. Calculate reported metrics only from platform/API observations, preserve unavailable values as unavailable, and label model inferences with evidence and uncertainty.
+- The legacy `creators.json` fixture and generated campaign references are not sources for live creator analysis.
 - The public creator directory uses public profile links only. Include a source URL and check date; never infer commercial metrics or imply endorsement.
 - Keep `GEMINI_API_KEY` server-only; never expose or print secrets.
+- Keep `YOUTUBE_API_KEY` server-only. Minimize comments sent for semantic analysis and never send commenter identifiers.
+- Do not infer sensitive traits or demographics of creators or commenters. Audience insights must be aggregate topic interests only.
 
 ## Website (`web/`)
 - The app uses Next.js 16. Read `web/AGENTS.md` and the relevant guides in `web/node_modules/next/dist/docs/` before changing Next.js APIs or configuration.
