@@ -1,19 +1,17 @@
 # Pipeline de dados do YouShop
 
-O pipeline ativo é `generate_creators.py`, escrito somente com a biblioteca padrão do Python. Ele valida e gera:
+O script ativo é `validate_catalog.py`, escrito somente com a biblioteca padrão do Python. Ele:
 
-- `web/public/data/campaigns.json`, usado pela aplicação;
-- `web/public/data/creators.json`, catálogo sintético legado mantido para compatibilidade e demonstração.
+- gera e valida `web/public/data/campaigns.json`, usado pela aplicação como referência de campanhas da YouShop;
+- valida consistência de schema, URLs HTTPS, correspondência entre `@handle` e URL, `sourceUrl` e `checkedAt` (`YYYY-MM-DD`) em `web/public/data/public-creators.json` (sem inventar nem gerar perfis simulados de creators).
 
-A lista atual de perfis públicos fica em `web/public/data/public-creators.json` e é mantida separadamente. Ela não é criada pelo gerador sintético: cada conta precisa de uma URL pública e de uma data de checagem, e métricas comerciais não podem ser inferidas ou fabricadas como fatos.
+A lista atual de perfis públicos fica em `web/public/data/public-creators.json` e é mantida manualmente. Cada conta precisa de URL pública, URL de fonte e data de checagem, e métricas comerciais nunca devem ser inferidas ou fabricadas como fatos.
 
-Os coletores e o `build.py` que antes ocupavam esta pasta analisavam repositórios open source para o OpenDoor e geravam `projects.json`. Eles foram arquivados em `archive/opendoor/pipeline/` porque não produzem dados de creators ou campanhas do YouShop.
-
-Para validar a geração:
+Para validar a geração de campanhas e o diretório público:
 
 ```bash
-python3 pipeline/generate_creators.py
-git diff --exit-code -- web/public/data/creators.json web/public/data/campaigns.json
+python3 pipeline/validate_catalog.py
+git diff --exit-code -- web/public/data/campaigns.json
 cd web
 npm test
 npm run lint

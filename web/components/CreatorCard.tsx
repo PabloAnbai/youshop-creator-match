@@ -8,8 +8,8 @@ import {
   BigNumbers,
   ComplianceBadge,
   ProfileBand,
-} from "./ProjectBits";
-import StartBox from "./StartBox";
+} from "./CreatorBadges";
+import CampaignBriefingBox from "./CampaignBriefingBox";
 
 function buildAnalyzeHref(creatorName: string, youtubeHandle: string | undefined, campaignId?: string | null): string {
   const params = new URLSearchParams();
@@ -24,7 +24,7 @@ function buildAnalyzeHref(creatorName: string, youtubeHandle: string | undefined
   return `/analyze?${params.toString()}`;
 }
 
-export default function DoorCard({
+export default function CreatorCard({
   ranked,
   profile,
   campaign,
@@ -140,7 +140,7 @@ export default function DoorCard({
         </div>
 
         <div className="flex flex-col gap-3 border-t border-line pt-4">
-          <StartBox creator={creator} profile={profile} campaign={campaign} />
+          <CampaignBriefingBox creator={creator} profile={profile} campaign={campaign} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href={detailHref}

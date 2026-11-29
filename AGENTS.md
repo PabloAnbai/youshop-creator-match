@@ -7,7 +7,7 @@ YouShop Creator Match is an MVP that curates public creator links and analyzes a
 - Keep website copy and LLM prompt prose in Brazilian Portuguese.
 - Public creator names, links, and categories are manually catalogued; they do not prove account ownership or endorsement.
 - Do not invent creator metrics. Calculate reported metrics only from platform/API observations, preserve unavailable values as unavailable, and label model inferences with evidence and uncertainty.
-- The legacy `creators.json` fixture and generated campaign references are not sources for live creator analysis.
+- Generated campaign references (`web/public/data/campaigns.json`) are local reference data and are not sources of live creator metrics.
 - The public creator directory uses public profile links only. Include a source URL and check date; never infer commercial metrics or imply endorsement.
 - Keep `GEMINI_API_KEY` server-only; never expose or print secrets.
 - Keep `YOUTUBE_API_KEY` server-only. Minimize comments sent for semantic analysis and never send commenter identifiers.
@@ -21,5 +21,5 @@ YouShop Creator Match is an MVP that curates public creator links and analyzes a
 - Run `cd web && npm test && npm run lint && npm run build` after website changes.
 
 ## Creator catalog
-- `pipeline/generate_creators.py` uses only the Python standard library.
-- If changing its source data or generation logic, regenerate `web/public/data/creators.json` and `campaigns.json`, then verify IDs and schema consistency.
+- `pipeline/validate_catalog.py` uses only the Python standard library.
+- If changing its source data or generation logic, regenerate `web/public/data/campaigns.json` and validate `web/public/data/public-creators.json`, then verify IDs and schema consistency.

@@ -9,15 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  synthetic-data:
+  campaign-data:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - run: python pipeline/generate_creators.py
-      - run: git diff --exit-code -- web/public/data/creators.json web/public/data/campaigns.json
+      - run: python pipeline/validate_catalog.py
+      - run: git diff --exit-code -- web/public/data/campaigns.json
 
   web:
     runs-on: ubuntu-latest

@@ -11,8 +11,8 @@ import {
   ComplianceChecks,
   ProfileBand,
   RecentActivity,
-} from "@/components/ProjectBits";
-import StartBox from "@/components/StartBox";
+} from "@/components/CreatorBadges";
+import CampaignBriefingBox from "@/components/CampaignBriefingBox";
 import { fetchJson } from "@/lib/client-data";
 import { DISALLOWED_IDENTITY_TECHNIQUES } from "@/lib/identity-resolution";
 import { CHANNEL_LABELS, NICHE_LABELS } from "@/lib/labels";
@@ -206,7 +206,7 @@ export default function CreatorView() {
           </select>
         </div>
 
-        <StartBox creator={creator} profile={profile} campaign={activeCampaign} startOpen />
+        <CampaignBriefingBox creator={creator} profile={profile} campaign={activeCampaign} startOpen />
       </Section>
 
       <Section
