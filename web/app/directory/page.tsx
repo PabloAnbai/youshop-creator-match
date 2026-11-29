@@ -82,7 +82,7 @@ export default function DirectoryPage() {
                       href={profile.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-brand-lime-text underline-offset-2 hover:underline"
                       aria-label={`Abrir ${label} ${profile.handle} de ${creator.name} em nova aba`}
                     >
                       {profile.handle} · {label} <span aria-hidden="true">↗</span>

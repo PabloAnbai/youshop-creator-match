@@ -1,27 +1,49 @@
 // Deterministic creator filtering and ranking for YouShop Creator Match.
-import { CHANNEL_LABELS, NICHE_LABELS } from "./labels";
-import type {
-  Campaign,
-  CampaignFilterProfile,
-  Channel,
-  Creator,
-  Niche,
-  RankedCreator,
+import { CHANNEL_LABELS, NICHE_LABELS, PRODUCT_TYPE_LABELS } from "./labels";
+import {
+  DIGITAL_PRODUCT_NICHES,
+  PHYSICAL_PRODUCT_NICHES,
+  type Campaign,
+  type CampaignFilterProfile,
+  type Channel,
+  type Creator,
+  type Niche,
+  type RankedCreator,
 } from "./types";
+
+function nichesForProductType(productType: CampaignFilterProfile["productType"]): Niche[] {
+  if (productType === "fisico") return [...PHYSICAL_PRODUCT_NICHES];
+  if (productType === "digital") return [...DIGITAL_PRODUCT_NICHES];
+  return [];
+}
 
 export function rankCreators(
   creators: Creator[],
   profile: CampaignFilterProfile,
   campaign?: Campaign | null,
 ): RankedCreator[] {
+  const productTypeNiches =
+    profile.niches.length === 0 && !campaign ? nichesForProductType(profile.productType) : [];
+
   const targetNiches: Niche[] =
-    profile.niches.length > 0 ? profile.niches : campaign?.niches ?? [];
+    profile.niches.length > 0
+      ? profile.niches
+      : campaign?.niches ?? productTypeNiches;
+
   const targetChannels: Channel[] =
     profile.channels.length > 0 ? profile.channels : campaign?.preferredChannels ?? [];
 
   const ranked: RankedCreator[] = [];
 
   for (const creator of creators) {
+    // If productType is explicitly set alongside a campaign or niches, still require alignment with it.
+    if (profile.productType !== "all") {
+      const allowedByType = nichesForProductType(profile.productType);
+      if (!creator.niches.some((n) => allowedByType.includes(n))) {
+        continue;
+      }
+    }
+
     const matchedNiches = creator.niches.filter((n) => targetNiches.includes(n));
     if (targetNiches.length > 0 && matchedNiches.length === 0) continue;
 
@@ -52,8 +74,12 @@ export function rankCreators(
       reasons.push(`atua em ${matchedNiches.map((n) => NICHE_LABELS[n]).join(" e ")}`);
     }
     if (matchedChannels.length > 0) {
-      reasons.push(`forte em ${matchedChannels.map((c) => CHANNEL_LABELS[c]).join(" + ")}`);
+      reasons.push(`presente em ${matchedChannels.map((c) => CHANNEL_LABELS[c]).join(" + ")}`);
     }
+    if (profile.productType !== "all") {
+      reasons.push(`aderente a ${PRODUCT_TYPE_LABELS[profile.productType].toLowerCase()}`);
+    }
+
     ranked.push({
       creator,
       score,

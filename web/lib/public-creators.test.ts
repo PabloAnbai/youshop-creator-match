@@ -21,6 +21,7 @@ test("public directory has 15 source-linked profiles per platform", () => {
   for (const creator of creators) {
     assert.match(creator.sourceUrl, /^https:\/\/(www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//);
     assert.match(creator.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(creator.instagramProfile, `${creator.slug} is missing instagramProfile`);
     assert.match(creator.instagramProfile.handle, /^@[A-Za-z0-9._]+$/);
     assert.match(creator.instagramProfile.url, /^https:\/\/www\.instagram\.com\//);
     assert.ok(
@@ -118,5 +119,27 @@ test("server creator lookup resolves slugs from the public ranking catalog", () 
 
   assert.equal(creator?.name, firstProfile.name);
   assert.equal(creator?.category, "Entretenimento");
+  assert.deepEqual(creator?.niches, ["entretenimento"]);
   assert.equal(findCreator("unknown-public-creator"), undefined);
+});
+
+test("records without instagramProfile fall back to platform URL identity safely", () => {
+  const youtubeOnly: PublicCreator = {
+    slug: "canal-sem-ig",
+    name: "Canal Sem IG",
+    category: "Tecnologia",
+    profiles: [
+      {
+        platform: "youtube",
+        handle: "@canalsemig",
+        url: "https://www.youtube.com/@canalsemig",
+      },
+    ],
+    sourceUrl: "https://www.youtube.com/@canalsemig",
+    checkedAt: "2026-11-28",
+  };
+  const cards = buildCreatorsFromPublicProfiles([youtubeOnly]);
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].handle, "@canalsemig");
+  assert.deepEqual(cards[0].niches, ["tech", "softwares"]);
 });

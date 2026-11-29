@@ -92,7 +92,7 @@ export default function ResultsBar({
         onChange={(e) => onChange({ ...filter, q: e.target.value })}
         placeholder="Buscar por nome, @handle, nicho, formato ou cidade"
         aria-label="Buscar creators"
-        className="w-full rounded-full border border-line bg-card px-4 py-2 text-sm placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600"
+        className="w-full rounded-full border border-line bg-card px-4 py-2 text-sm placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-navy"
       />
       <div
         className="flex flex-wrap items-center gap-2 text-[13px]"

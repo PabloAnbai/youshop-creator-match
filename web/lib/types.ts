@@ -6,11 +6,13 @@ export type Niche =
   | "suplementos"
   | "fitness"
   | "cursos"
+  | "educacao"
   | "produtividade"
   | "softwares"
   | "tech"
   | "moda"
-  | "acessorios";
+  | "acessorios"
+  | "entretenimento";
 
 export type Channel =
   | "instagram"
@@ -20,8 +22,7 @@ export type Channel =
   | "comunidades"
   | "trafego-pago";
 
-export type Maturity = "iniciante" | "em-crescimento" | "recorrente";
-export type Tier = "baixo" | "medio" | "alto";
+export type ProductTypeFilter = "all" | "fisico" | "digital";
 
 export type Campaign = {
   id: string;
@@ -30,20 +31,12 @@ export type Campaign = {
   productType: "fisico" | "digital";
   niches: Niche[];
   preferredChannels: Channel[];
-  recommendedMaturities: Maturity[];
+  recommendedMaturities?: string[];
   ticketBrl: number;
   commissionRate: number;
   goal: string;
   complianceAlert: string;
   description: string;
-};
-
-export type CreatorPerformance = {
-  period: string;
-  clicks: number;
-  conversions: number;
-  approvalRate: number;
-  avgTicketBrl: number;
 };
 
 export type PublicInstagramProfile = {
@@ -57,6 +50,55 @@ export type CreatorSocialProfile = {
   platform: PublicCreatorPlatform;
   handle: string;
   url: string;
+};
+
+export type IdentitySignalCode =
+  | "tax_id_exact"
+  | "oauth_account_exact"
+  | "email_exact"
+  | "phone_exact"
+  | "same_platform_exact"
+  | "declared_cross_link"
+  | "curated_anchor_exact"
+  | "handle_exact_cross_platform"
+  | "handle_similar"
+  | "name_high_similarity"
+  | "name_medium_similarity"
+  | "category_aligned"
+  | "platform_conflict"
+  | "homonym_guard";
+
+export type IdentitySignal = {
+  code: IdentitySignalCode;
+  weight: number;
+  label: string;
+  evidence: string;
+};
+
+export type IdentityDecision =
+  | "verified_exact"
+  | "auto_link"
+  | "suggest_review"
+  | "keep_separate";
+
+export type IdentityResolutionSummary = {
+  confidenceScore: number;
+  decision: IdentityDecision;
+  ownershipVerified: boolean;
+  signals: IdentitySignal[];
+  guardrailNote: string;
+};
+
+export type CatalogIdentityMatch = {
+  catalogSlug: string;
+  catalogName: string;
+  category: string;
+  matchedPlatforms: PublicCreatorPlatform[];
+  confidenceScore: number;
+  decision: "auto_link" | "suggest_review";
+  ownershipVerified: false;
+  signals: IdentitySignal[];
+  guardrailNote: string;
 };
 
 export type Creator = {
@@ -74,27 +116,24 @@ export type Creator = {
   category: string;
   sourceUrl: string;
   checkedAt: string;
+  identityResolution?: IdentityResolutionSummary;
 };
 
 export type PublicCreator = {
   slug: string;
   name: string;
   category: string;
-  instagramProfile: PublicInstagramProfile;
+  instagramProfile?: PublicInstagramProfile;
   profiles: CreatorSocialProfile[];
   sourceUrl: string;
   checkedAt: string;
 };
 
-export type ComplianceFloor = 0 | 75 | 85 | 92;
-
 export type CampaignFilterProfile = {
   campaignId: string | null;
+  productType: ProductTypeFilter;
   niches: Niche[];
   channels: Channel[];
-  maturities: Maturity[];
-  minComplianceScore: ComplianceFloor;
-  maxRefundRisk: "any" | "baixo" | "medio";
 };
 
 export type RankedCreator = {
@@ -137,11 +176,30 @@ export const NICHES: Niche[] = [
   "suplementos",
   "fitness",
   "cursos",
+  "educacao",
   "produtividade",
   "softwares",
   "tech",
   "moda",
   "acessorios",
+  "entretenimento",
+];
+
+export const PHYSICAL_PRODUCT_NICHES: readonly Niche[] = [
+  "cosmeticos",
+  "cuidados-pessoais",
+  "suplementos",
+  "fitness",
+  "moda",
+  "acessorios",
+];
+
+export const DIGITAL_PRODUCT_NICHES: readonly Niche[] = [
+  "cursos",
+  "educacao",
+  "produtividade",
+  "softwares",
+  "tech",
 ];
 
 export const CHANNELS: Channel[] = [
@@ -153,6 +211,8 @@ export const CHANNELS: Channel[] = [
   "trafego-pago",
 ];
 
-export const MATURITIES: Maturity[] = ["iniciante", "em-crescimento", "recorrente"];
-export const TIERS: Tier[] = ["baixo", "medio", "alto"];
-export const COMPLIANCE_FLOORS: ComplianceFloor[] = [0, 75, 85, 92];
+export const PUBLIC_DIRECTORY_CHANNELS: readonly PublicCreatorPlatform[] = [
+  "instagram",
+  "tiktok",
+  "youtube",
+];

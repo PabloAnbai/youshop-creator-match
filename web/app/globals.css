@@ -1,19 +1,37 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f7f4;
-  --foreground: #1c1f1d;
+  /* YouShop Dashboard visual system (extracted from official YouShop UI) */
+  --background: #f9fafc;
+  --surface: #f0f5f8;
+  --foreground: #14263e;
   --card: #ffffff;
-  --line: #e3e3dc;
-  --muted: #5f645f;
+  --line: #e3e9f0;
+  --muted: #5d6d7e;
+
+  --brand-navy: #0b1f38;
+  --brand-navy-elevated: #17335a;
+  --brand-lime: #9cee10;
+  --brand-lime-hover: #8bd80d;
+  --brand-lime-soft: #eefad8;
+  --brand-lime-ink: #0b1f38;
+  --brand-lime-text: #3a6b00;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-line: var(--line);
   --color-muted: var(--muted);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-elevated: var(--brand-navy-elevated);
+  --color-brand-lime: var(--brand-lime);
+  --color-brand-lime-hover: var(--brand-lime-hover);
+  --color-brand-lime-soft: var(--brand-lime-soft);
+  --color-brand-lime-ink: var(--brand-lime-ink);
+  --color-brand-lime-text: var(--brand-lime-text);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-bricolage);
@@ -21,11 +39,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #111412;
-    --foreground: #e8ebe7;
-    --card: #181c19;
-    --line: #2a302b;
-    --muted: #9aa39b;
+    --background: #071426;
+    --surface: #0f2440;
+    --foreground: #f0f5f8;
+    --card: #0b1f38;
+    --line: #1d3554;
+    --muted: #94a6bc;
+
+    --brand-navy: #0b1f38;
+    --brand-navy-elevated: #17335a;
+    --brand-lime: #9cee10;
+    --brand-lime-hover: #b2f73a;
+    --brand-lime-soft: #142d1a;
+    --brand-lime-ink: #0b1f38;
+    --brand-lime-text: #9cee10;
   }
 }
 

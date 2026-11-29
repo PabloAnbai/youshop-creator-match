@@ -71,7 +71,7 @@ export default function StartBox({
         <button
           type="button"
           onClick={() => setBriefingOpen((v) => !v)}
-          className="rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-foreground/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="rounded-full border border-line bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-brand-navy/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-navy"
         >
           {briefingOpen ? "Ocultar briefing rápido" : "Briefing rápido"}
         </button>
@@ -80,7 +80,7 @@ export default function StartBox({
           type="button"
           disabled={loadingAi}
           onClick={runAiExplain}
-          className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background hover:opacity-85 disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+          className="rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-navy-elevated disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-lime"
         >
           {loadingAi
             ? "Analisando match com IA…"
@@ -101,7 +101,7 @@ export default function StartBox({
           <ol className="space-y-2">
             {briefing.steps.map((step, i) => (
               <li key={step} className="grid grid-cols-[1.5rem_1fr] gap-2 text-sm leading-relaxed">
-                <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600/15 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-brand-lime text-xs font-bold tabular-nums text-brand-lime-ink">
                   {i + 1}
                 </span>
                 <span>{step}</span>
@@ -126,9 +126,9 @@ export default function StartBox({
       )}
 
       {currentAi && (
-        <div className="space-y-3 rounded-xl border border-emerald-600/30 bg-emerald-500/5 p-4">
+        <div className="space-y-3 rounded-xl border border-brand-lime/60 bg-brand-lime-soft p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy px-2.5 py-0.5 text-xs font-semibold text-white">
               {currentAi.source === "gemini"
                 ? `Recomendação via Gemini (${currentAi.model})`
                 : FALLBACK_LABELS[currentAi.fallbackReason ?? "missing_api_key"]}

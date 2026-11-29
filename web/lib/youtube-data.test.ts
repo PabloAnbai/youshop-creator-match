@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  clearYouTubeProviderCache,
   collectYouTubeCreatorData,
   InvalidYouTubeHandleError,
 } from "./youtube-data.ts";
 
 test("YouTube collection uses official API data and omits commenter identifiers", async () => {
+  clearYouTubeProviderCache();
   const previousFetch = globalThis.fetch;
   const previousKey = process.env.YOUTUBE_API_KEY;
   process.env.YOUTUBE_API_KEY = "test-api-key";
@@ -18,8 +20,13 @@ test("YouTube collection uses official API data and omits commenter identifiers"
     if (url.pathname.endsWith("/channels")) {
       return Response.json({
         items: [{
-          id: "channel-1",
-          snippet: { title: "Test channel", description: "Channel details", publishedAt: "2020-01-01T00:00:00Z" },
+          id: "UC1234567890123456789012",
+          snippet: {
+            title: "Test channel",
+            customUrl: "@testcreator",
+            description: "Channel details",
+            publishedAt: "2020-01-01T00:00:00Z",
+          },
           statistics: { subscriberCount: "1200", viewCount: "25000", videoCount: "2" },
           contentDetails: { relatedPlaylists: { uploads: "uploads-1" } },
         }],
@@ -95,7 +102,7 @@ test("YouTube collection uses official API data and omits commenter identifiers"
   }
 });
 
-test("invalid YouTube handles are rejected before making API requests", async () => {
+test("invalid non-YouTube URLs and malformed handles are rejected before API requests", async () => {
   const previousFetch = globalThis.fetch;
   const previousKey = process.env.YOUTUBE_API_KEY;
   let fetchCount = 0;
@@ -106,7 +113,14 @@ test("invalid YouTube handles are rejected before making API requests", async ()
   };
 
   try {
-    await assert.rejects(collectYouTubeCreatorData("https://youtube.com/@creator"), InvalidYouTubeHandleError);
+    await assert.rejects(
+      collectYouTubeCreatorData("https://example.com/@creator"),
+      InvalidYouTubeHandleError,
+    );
+    await assert.rejects(
+      collectYouTubeCreatorData("@a"),
+      InvalidYouTubeHandleError,
+    );
     assert.equal(fetchCount, 0);
   } finally {
     globalThis.fetch = previousFetch;

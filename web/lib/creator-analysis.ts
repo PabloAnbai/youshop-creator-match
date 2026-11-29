@@ -81,14 +81,133 @@ export type CreatorSemanticAnalysis = {
   limitations: string[];
 };
 
+import type { PlatformConnectionState } from "./etl/schemas";
+import type { Campaign, CatalogIdentityMatch } from "./types";
+
+export type CampaignFitAssessment = {
+  campaignId: string;
+  campaignName: string;
+  brand: string;
+  productType: "fisico" | "digital";
+  commissionRate: number;
+  ticketBrl: number;
+  complianceAlert: string;
+  conarChecklist: string[];
+  operationalRiskNotes: string[];
+  suggestedAffiliateAngle: string;
+};
+
 export type CreatorAnalysisReport = {
   generatedAt: string;
   source: "youtube-data-api";
+  analysisSource: "gemini" | "fallback";
+  analysisModel: string;
+  fallbackReason?: "missing_api_key" | "rate_limited" | "api_error" | "invalid_format";
   channel: CreatorChannel;
   metrics: PublicMetrics;
   analysis: CreatorSemanticAnalysis;
+  campaignFit: CampaignFitAssessment | null;
+  identityMatch: CatalogIdentityMatch | null;
+  platformCapabilities: PlatformConnectionState[];
   dataLimitations: string[];
 };
+
+export function buildCampaignFitAssessment(
+  channel: CreatorChannel,
+  metrics: PublicMetrics,
+  analysis: CreatorSemanticAnalysis,
+  campaign: Campaign,
+): CampaignFitAssessment {
+  const operationalRiskNotes: string[] = [];
+
+  if (metrics.performanceOutliers.length > 0) {
+    operationalRiskNotes.push(
+      `${metrics.performanceOutliers.length} vídeo(s) apresentaram desempenho atípico (≥ 3× a mediana). Avalie se o alcance recorrente do canal sustenta a meta sem depender de picos isolados.`,
+    );
+  }
+  if (analysis.sensitiveTopics.length > 0) {
+    operationalRiskNotes.push(
+      `Foram identificados ${analysis.sensitiveTopics.length} tema(s) sensível(is) no conteúdo recente; alinhe diretrizes de brand safety com a marca ${campaign.brand} antes da ativação.`,
+    );
+  }
+  if (channel.subscriberCount === null) {
+    operationalRiskNotes.push(
+      "Contagem de inscritos oculta pelo canal; baseie a negociação em views medianas observadas e metas por link rastreável.",
+    );
+  }
+  if (operationalRiskNotes.length === 0) {
+    operationalRiskNotes.push(
+      "Nenhum sinal crítico adicional detectado na amostra recente; mantenha revisão humana de roteiro antes da publicação.",
+    );
+  }
+
+  const conarChecklist = [
+    "Inserir identificação clara de publicidade (#publi / parceria paga) no título, descrição e aviso verbal do vídeo.",
+    `Cumprir regra específica da campanha: ${campaign.complianceAlert}`,
+    `Utilizar link exclusivo rastreável da YouShop (${campaign.commissionRate}% de comissão sobre ticket de R$ ${campaign.ticketBrl}) para atribuição transparente.`,
+    "Evitar promessas de resultado garantido para prevenir estornos, chargebacks e reclamações no atendimento ao comprador.",
+  ];
+
+  const firstNiche = analysis.niches[0]?.niche ?? "conteúdo principal do canal";
+  const suggestedAffiliateAngle = `Conectar "${campaign.name}" (${campaign.brand}) ao universo de ${firstNiche} com demonstração prática alinhada ao objetivo da campanha: ${campaign.goal}`;
+
+  return {
+    campaignId: campaign.id,
+    campaignName: campaign.name,
+    brand: campaign.brand,
+    productType: campaign.productType,
+    commissionRate: campaign.commissionRate,
+    ticketBrl: campaign.ticketBrl,
+    complianceAlert: campaign.complianceAlert,
+    conarChecklist,
+    operationalRiskNotes,
+    suggestedAffiliateAngle,
+  };
+}
+
+export function buildDeterministicSemanticFallback(
+  channel: CreatorChannel,
+  videos: PublicVideo[],
+  commentsCount: number,
+  thumbnailsAvailable: number,
+): CreatorSemanticAnalysis {
+  const sampleTitles = videos.slice(0, 3).map((v) => v.title);
+  return {
+    voice: {
+      summary: `Análise semântica em modo determinístico local para ${channel.title}. O canal reúne ${videos.length} vídeo(s) na amostra recente e ${commentsCount} comentário(s) públicos anonimizados.`,
+      signals:
+        sampleTitles.length > 0
+          ? sampleTitles.map((title) => `Título recente: "${title.slice(0, 70)}"`)
+          : ["Sem vídeos recentes disponíveis na amostra."],
+    },
+    values: [],
+    vocabulary: {
+      register: "Indisponível sem inferência de IA (configure GEMINI_API_KEY para leitura lexical).",
+      terms: [],
+      expressions: [],
+    },
+    niches: [],
+    sensitiveTopics: [],
+    commentThemes: [],
+    sentiment: {
+      positive: 0,
+      neutral: 0,
+      negative: 0,
+      mixed: 0,
+      classified: 0,
+      unclassified: commentsCount,
+    },
+    audienceInterests: [],
+    objects: [],
+    visualCoverage: {
+      thumbnailsAnalyzed: 0,
+      thumbnailsAvailable,
+    },
+    limitations: [
+      "Leitura semântica e visual via Gemini não foi executada (modo fallback determinístico); as métricas observadas da YouTube Data API v3 permanecem 100% reais.",
+    ],
+  };
+}
 
 export type SentimentLabel = "positive" | "neutral" | "negative" | "mixed";
 

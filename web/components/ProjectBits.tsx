@@ -5,7 +5,7 @@ export function ComplianceBadge({ creator }: { creator: Creator }) {
   return (
     <span
       title={`Perfil público checado em ${creator.checkedAt}`}
-      className="rounded-full border border-current/25 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+      className="rounded-full border border-brand-lime/60 bg-brand-lime-soft px-2.5 py-0.5 text-xs font-medium text-brand-lime-text"
     >
       Perfil público
     </span>
@@ -16,13 +16,13 @@ export function ProfileBand({ ranked }: { ranked: RankedCreator }) {
   const { creator, score, reasons } = ranked;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-emerald-500/10 px-5 py-2 text-xs text-emerald-700 sm:px-6 dark:text-emerald-400">
-      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-5 py-2 text-xs text-foreground sm:px-6">
+      <span className="h-2 w-2 rounded-full bg-brand-lime ring-1 ring-brand-navy/20" />
       <span className="font-semibold">{creator.category}</span>
-      <span className="rounded-full bg-emerald-600 px-2 py-px font-semibold tabular-nums text-white">
+      <span className="rounded-full bg-brand-lime px-2.5 py-px font-semibold tabular-nums text-brand-lime-ink">
         Match {score}%
       </span>
-      {reasons.length > 0 && <span className="opacity-90">· {reasons.join(" · ")}</span>}
+      {reasons.length > 0 && <span className="text-muted">· {reasons.join(" · ")}</span>}
     </div>
   );
 }
@@ -92,7 +92,7 @@ export function ComplianceChecks({ creator }: { creator: Creator }) {
     <ul className="space-y-2">
       {checks.map((c) => (
         <li key={c.text} className="flex gap-2 text-sm">
-          <span aria-hidden className={c.ok ? "text-emerald-600" : "text-amber-600"}>
+          <span aria-hidden className={c.ok ? "font-bold text-brand-lime-text" : "font-bold text-amber-600"}>
             {c.ok ? "✓" : "!"}
           </span>
           <span className={c.ok ? "" : "text-foreground/85"}>{c.text}</span>

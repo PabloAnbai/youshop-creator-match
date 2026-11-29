@@ -1,5 +1,5 @@
 "use client";
-// Creator card in the ranked results feed: deterministic score, metrics, formats, and AI explain trigger.
+// Creator card in the ranked results feed: deterministic score, public links, YouTube deep-analysis shortcut, and AI explain trigger.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CHANNEL_LABELS, NICHE_LABELS } from "@/lib/labels";
@@ -8,9 +8,21 @@ import {
   BigNumbers,
   ComplianceBadge,
   ProfileBand,
-  RecentActivity,
 } from "./ProjectBits";
 import StartBox from "./StartBox";
+
+function buildAnalyzeHref(creatorName: string, youtubeHandle: string | undefined, campaignId?: string | null): string {
+  const params = new URLSearchParams();
+  if (youtubeHandle) {
+    params.set("handle", youtubeHandle);
+  } else {
+    params.set("q", creatorName);
+  }
+  if (campaignId) {
+    params.set("campaignId", campaignId);
+  }
+  return `/analyze?${params.toString()}`;
+}
 
 export default function DoorCard({
   ranked,
@@ -24,6 +36,8 @@ export default function DoorCard({
   const { creator, matchedNiches, matchedChannels } = ranked;
   const router = useRouter();
   const detailHref = `/creators/${creator.slug}`;
+  const youtubeProfile = creator.profiles.find((p) => p.platform === "youtube");
+  const analyzeHref = buildAnalyzeHref(creator.name, youtubeProfile?.handle, campaign?.id ?? profile.campaignId);
 
   function openAnalysis(event: React.MouseEvent<HTMLElement>) {
     if (event.target instanceof Element && event.target.closest("a, button, input, select, textarea")) {
@@ -65,7 +79,7 @@ export default function DoorCard({
                 </span>
               ))}
               {creator.profiles.length > 0 && " · "}
-              {creator.city} · {creator.category}
+              {creator.category}
             </div>
           </div>
           <ComplianceBadge creator={creator} />
@@ -74,7 +88,6 @@ export default function DoorCard({
         <p className="max-w-prose text-[15px] leading-relaxed">{creator.summary}</p>
 
         <BigNumbers creator={creator} />
-        <RecentActivity compact />
 
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-xs text-muted">Nichos:</span>
@@ -85,7 +98,7 @@ export default function DoorCard({
                 key={n}
                 className={`rounded-full px-2.5 py-0.5 text-xs ${
                   active
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-brand-lime font-semibold text-brand-lime-ink"
                     : "border border-line text-foreground/80"
                 }`}
               >
@@ -93,7 +106,7 @@ export default function DoorCard({
               </span>
             );
           })}
-          <span className="mx-1 text-xs text-muted">· Canais:</span>
+          <span className="mx-1 text-xs text-muted">· Plataformas:</span>
           {creator.channels.map((ch) => {
             const active = matchedChannels.includes(ch);
             return (
@@ -111,19 +124,39 @@ export default function DoorCard({
           })}
         </div>
 
-        <p className="text-xs text-muted">
-          <span className="font-medium text-foreground/80">Formatos fortes:</span>{" "}
-          {creator.bestFormats.join(" · ")}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <p>
+            <span className="font-medium text-foreground/80">Formatos fortes:</span>{" "}
+            {creator.bestFormats.join(" · ")}
+          </p>
+          {creator.profiles.length > 1 && creator.identityResolution && (
+            <span
+              title={creator.identityResolution.guardrailNote}
+              className="rounded-full border border-brand-navy/20 bg-surface px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+            >
+              Identidade multi-rede · {creator.identityResolution.confidenceScore}% confiança
+            </span>
+          )}
+        </div>
 
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           <StartBox creator={creator} profile={profile} campaign={campaign} />
-          <Link
-            href={detailHref}
-            className="self-start text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
-          >
-            Ver ficha completa e checklist de validação →
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href={detailHref}
+              className="text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
+            >
+              Ver ficha completa e checklist de validação →
+            </Link>
+            <Link
+              href={analyzeHref}
+              className="rounded-full border border-brand-lime/70 bg-brand-lime-soft px-3 py-1 text-xs font-semibold text-brand-lime-text hover:bg-brand-lime hover:text-brand-lime-ink transition-colors"
+            >
+              {youtubeProfile
+                ? "Analisar dados reais (YouTube API + IA) →"
+                : "Buscar canal no YouTube (API + IA) →"}
+            </Link>
+          </div>
         </div>
       </div>
     </article>

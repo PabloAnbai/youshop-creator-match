@@ -96,3 +96,23 @@ test("ranking rewards niche and public channel alignment", () => {
   assert.ok(ranked[0].score > ranked[1].score);
   assert.ok(ranked[0].score <= 100);
 });
+
+test("productType filter deterministically separates physical and digital product niches", () => {
+  const list = [
+    makeCreator("beauty", { niches: ["cosmeticos"], channels: ["instagram"] }),
+    makeCreator("saas", { niches: ["softwares", "tech"], channels: ["youtube"] }),
+    makeCreator("comedy", { niches: ["entretenimento"], channels: ["tiktok"] }),
+  ];
+
+  const physical = rankCreators(list, makeProfile({ productType: "fisico" }));
+  assert.deepEqual(
+    physical.map((r) => r.creator.slug),
+    ["beauty"],
+  );
+
+  const digital = rankCreators(list, makeProfile({ productType: "digital" }));
+  assert.deepEqual(
+    digital.map((r) => r.creator.slug),
+    ["saas"],
+  );
+});
