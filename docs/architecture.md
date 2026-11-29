@@ -1,34 +1,34 @@
 # Arquitetura do YouShop Creator Match
 
-Este documento descreve o MVP ativo. Em 2026-11-27, a documentação anterior do OpenDoor foi arquivada em `archive/opendoor/`: ela descrevia descoberta de repositórios open source e contratos incompatíveis com o produto YouShop.
+Este documento resume o fluxo de ponta a ponta do MVP. Para detalhes das fórmulas estatísticas, schemas Zod, matriz de confiança de identidade e LGPD, consulte [`analysis.md`](./analysis.md); para os limites conhecidos e evolução rumo à produção, consulte [`technical-debt.md`](./technical-debt.md).
 
 ## Fluxo da aplicação
 
-1. `web/public/data/public-creators.json` mantém links e metadados cadastrados manualmente; não há sincronização automática nem métricas comerciais.
-2. `web/lib/public-creator-adapter.ts` agrupa registros e deriva nichos da categoria cadastrada; esses nichos são aproximações, não classificações verificadas.
-3. `web/app/page.tsx` carrega o catálogo e as campanhas; `web/lib/match.ts` faz o match determinístico por nicho e canal.
-4. `/analyze` envia o handle do YouTube a `POST /api/analyze/youtube`.
-5. `web/lib/youtube-data.ts` consulta a YouTube Data API v3 para informações públicas do canal, até 20 vídeos, comentários de até 4 vídeos e miniaturas.
-6. `web/lib/creator-analysis.ts` calcula métricas reproduzíveis e sinaliza outliers relativos; `web/lib/creator-semantic.ts` envia uma amostra anonimizada de comentários e miniaturas ao Gemini para análise de linguagem/visão.
-7. `web/app/api/explain/route.ts` continua oferecendo explicações e briefing para o catálogo, com fallback local.
+1. **Catálogo público e campanhas (`web/public/data/`):** `public-creators.json` mantém 45 links públicos verificados manualmente (sem métricas estimadas); `campaigns.json` mantém as campanhas de referência da YouShop geradas e validadas por `pipeline/validate_catalog.py`.
+2. **Adaptação e Resolução de Identidade (`web/lib/public-creator-adapter.ts` + `web/lib/identity-resolution.ts`):** agrupa apenas registros com âncora pública verificada em comum, aplica trava anti-homônimo (coincidência de `nome + @handle` sem cross-link verificado é limitada a `75 pts` / `suggest_review`) e deriva nichos determinísticos.
+3. **Curadoria na Home (`web/app/page.tsx` + `web/lib/match.ts`):** ranqueia creators deterministicamente por campanha, tipo de produto (físico/digital), nicho e plataforma, sincronizando filtros entre `searchParams` da URL e `sessionStorage` (`web/lib/profile-store.ts`).
+4. **Busca oficial e economia de cota (`GET /api/creators/search`):** valida consultas com Zod, aplica rate-limit via `RateLimitStore` (`web/lib/rate-limit.ts`) e prioriza `channels.list` (1 unidade de cota) para creators já mapeados no catálogo antes de recorrer a `search.list` (100 unidades).
+5. **Diagnóstico multimodal (`POST /api/analyze/youtube`):** `web/lib/youtube-data.ts` coleta dados observados da YouTube Data API v3 (canal, até 20 vídeos paginados via `nextPageToken`, até 80 comentários anonimizados e até 3 miniaturas); `web/lib/creator-analysis.ts` calcula medianas, outliers e checklist CONAR/prevenção de estorno; `web/lib/creator-semantic.ts` executa leitura multimodal no Gemini `2.5-flash` com fallback determinístico automático.
+6. **Briefing rápido e explicação (`POST /api/explain`):** combina ficha do catálogo + campanha da YouShop no servidor via Gemini, mantendo fallback determinístico local.
+7. **Contratos OAuth 2.0 server-only (`GET /api/oauth/[platform]/start` e `callback`):** estruturam validação de `state` de uso único e `TokenStore` server-only para Instagram Graph API e TikTok Display API, falhando fechado (`503 requires_creator_oauth`) quando credenciais oficiais não estão configuradas.
 
-## Dados e limites
+## Dados, governança e limites
 
-- Campanhas são referências configuradas localmente; o diretório de creators não é fonte de métricas.
-- Dados do YouTube são observações públicas coletadas no momento da solicitação. Inscritos ocultos e contagens ausentes permanecem indisponíveis.
-- Métricas não representam vendas. Outliers entre vídeos não comprovam tráfego artificial; histórico temporal real exige dados/snapshots autorizados.
-- Interesses são inferências agregadas sobre a amostra e não descrições demográficas ou representativas de toda a audiência.
-- Comentários e miniaturas são encaminhados ao Gemini, sem persistência no app. A rota exige confirmação de autorização/base legal.
-- A análise por API de Instagram/TikTok ainda não está implementada; ambas exigem fluxos autorizados e limites diferentes.
-- Rate limit é em memória por processo; deploys com várias instâncias precisam de controle compartilhado ou da plataforma.
+- Campanhas são referências configuradas localmente; o diretório de creators não é fonte de métricas comerciais.
+- Dados do YouTube são observações públicas coletadas no momento da solicitação (`observedAt`). Inscritos ocultos e contagens ausentes permanecem `null` (`"Não disponível"`).
+- Métricas públicas não representam vendas nem GMV. Outliers estatísticos entre vídeos não comprovam tráfego artificial.
+- Comentários são anonimizados na origem (sem identificadores de autor) e não são persistidos pelo app. A rota `/analyze` exige confirmação explícita de autorização/base legal.
+- Coincidências públicas nunca comprovam titularidade jurídica (`ownershipVerified: false`); ativação de links comissionados e repasses financeiros na YouShop exigem OAuth 2.0 + KYC (CPF/CNPJ).
+- O adapter padrão de rate-limit é em memória por processo (`InMemoryRateLimitStore`); deploys multi-instância devem injetar store distribuído via `RateLimitStore`.
 
 ## Validação local
 
 ```bash
+python3 pipeline/validate_catalog.py
 cd web
 npm test
 npm run lint
 npm run build
 ```
 
-O gerador Python atual é documentado em [`../pipeline/README.md`](../pipeline/README.md).
+Detalhes do validador Python estão em [`../pipeline/README.md`](../pipeline/README.md).

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import DoorCard from "@/components/DoorCard";
+import CreatorCard from "@/components/CreatorCard";
 import FilterPanel from "@/components/FilterPanel";
 import { GovernanceBadge } from "@/components/GovernanceBadge";
 import ResultsBar, {
@@ -16,7 +16,13 @@ import ResultsBar, {
 import { fetchJson } from "@/lib/client-data";
 import { rankCreators } from "@/lib/match";
 import { buildCreatorsFromPublicProfiles } from "@/lib/public-creator-adapter";
-import { EMPTY_PROFILE, loadProfile, saveProfile } from "@/lib/profile-store";
+import {
+  EMPTY_PROFILE,
+  loadProfile,
+  profileFromSearchParams,
+  profileToSearchParams,
+  saveProfile,
+} from "@/lib/profile-store";
 import type {
   Campaign,
   CampaignFilterProfile,
@@ -43,15 +49,21 @@ export default function Home() {
   const [quickQuery, setQuickQuery] = useState("");
 
   useEffect(() => {
-    const saved = loadProfile();
-    const hasSaved =
-      saved.campaignId !== null ||
-      saved.productType !== "all" ||
-      saved.niches.length > 0 ||
-      saved.channels.length > 0;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage only exists after mount; reading it here keeps the server HTML identical
-    if (hasSaved) setProfile(saved);
-    else saveProfile(DEFAULT_PROFILE);
+    const urlProfile = profileFromSearchParams(new URLSearchParams(window.location.search));
+    if (urlProfile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- URL searchParams and browser storage only exist after mount; reading here keeps SSR HTML identical
+      setProfile(urlProfile);
+      saveProfile(urlProfile);
+    } else {
+      const saved = loadProfile();
+      const hasSaved =
+        saved.campaignId !== null ||
+        saved.productType !== "all" ||
+        saved.niches.length > 0 ||
+        saved.channels.length > 0;
+      if (hasSaved) setProfile(saved);
+      else saveProfile(DEFAULT_PROFILE);
+    }
 
     Promise.all([
       fetchJson<PublicCreator[]>("/data/public-creators.json").then(buildCreatorsFromPublicProfiles),
@@ -71,6 +83,9 @@ export default function Home() {
     setProfile(next);
     saveProfile(next);
     setShown(PAGE);
+    const nextParams = profileToSearchParams(next).toString();
+    const nextUrl = nextParams ? `/?${nextParams}` : "/";
+    window.history.replaceState(null, "", nextUrl);
   }
 
   function handleQuickSearch(event: FormEvent<HTMLFormElement>) {
@@ -254,7 +269,7 @@ export default function Home() {
               )}
 
               {list.slice(0, shown).map((rankedItem) => (
-                <DoorCard
+                <CreatorCard
                   key={rankedItem.creator.id}
                   ranked={rankedItem}
                   profile={profile}

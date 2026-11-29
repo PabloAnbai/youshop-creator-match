@@ -86,6 +86,7 @@ function PlatformCapabilitiesPanel({
 
 function Report({ report }: { report: CreatorAnalysisReport }) {
   const { channel, metrics, analysis, campaignFit, identityMatch } = report;
+  const [reviewDecision, setReviewDecision] = useState<"pending" | "confirmed_visual" | "kept_separate">("pending");
   const sentimentTotal = Math.max(1, metrics.commentsAnalyzed);
   const sentimentRows = [
     ["Positivo", analysis.sentiment.positive],
@@ -93,6 +94,33 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
     ["Negativo", analysis.sentiment.negative],
     ["Misto", analysis.sentiment.mixed],
   ] as const;
+
+  function handleExportJson() {
+    const safeSlug = (channel.handle || channel.id)
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const exportPayload = {
+      ...report,
+      humanReviewSession:
+        identityMatch?.decision === "suggest_review"
+          ? {
+              status: reviewDecision,
+              ownershipVerified: false,
+              note: "Revisão visual de sessão; titularidade jurídica e repasses exigem OAuth 2.0 + KYC.",
+            }
+          : null,
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `youshop-analise-${safeSlug || "canal"}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-6">
@@ -118,14 +146,30 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
               <p className="max-w-3xl text-sm leading-relaxed text-muted">{channel.description}</p>
             )}
           </div>
-          <a
-            href={channel.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-full border border-line px-3 py-1.5 text-sm hover:bg-foreground/5"
-          >
-            Abrir canal ↗
-          </a>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="rounded-full border border-line bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-foreground/5"
+            >
+              Exportar JSON auditável
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-full border border-line bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-foreground/5"
+            >
+              Imprimir / PDF do briefing
+            </button>
+            <a
+              href={channel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:bg-foreground/5"
+            >
+              Abrir canal ↗
+            </a>
+          </div>
         </div>
         <p className="mt-4 text-xs text-muted">
           Gerado em {new Date(report.generatedAt).toLocaleString("pt-BR")} · Canal criado em{" "}
@@ -190,6 +234,63 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
               </li>
             ))}
           </ul>
+
+          {identityMatch.decision === "suggest_review" && (
+            <div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-foreground">
+                  Revisão humana obrigatória (faixa de sugestão 55–79 pts)
+                </p>
+                <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-medium text-muted">
+                  Titularidade verificada: Não (requer OAuth 2.0 + KYC)
+                </span>
+              </div>
+              <p className="text-muted">
+                O sistema não funde automaticamente perfis nesta faixa para evitar falsos positivos
+                por homônimos ou canais de cortes. Registre sua validação visual para esta sessão:
+              </p>
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => setReviewDecision("confirmed_visual")}
+                  className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                    reviewDecision === "confirmed_visual"
+                      ? "bg-brand-lime text-brand-lime-ink"
+                      : "border border-line bg-card text-foreground hover:border-brand-navy/40"
+                  }`}
+                >
+                  Confirmar visualmente nesta sessão
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewDecision("kept_separate")}
+                  className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                    reviewDecision === "kept_separate"
+                      ? "bg-brand-navy text-white"
+                      : "border border-line bg-card text-foreground hover:border-brand-navy/40"
+                  }`}
+                >
+                  Manter perfis separados
+                </button>
+                {reviewDecision !== "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => setReviewDecision("pending")}
+                    className="text-muted underline underline-offset-2 hover:text-foreground"
+                  >
+                    Limpar decisão
+                  </button>
+                )}
+              </div>
+              {reviewDecision !== "pending" && (
+                <p className="font-medium text-foreground">
+                  {reviewDecision === "confirmed_visual"
+                    ? "Decisão da sessão: correspondência confirmada visualmente pelo analista (ownershipVerified permanece false até OAuth 2.0 + KYC)."
+                    : "Decisão da sessão: perfis mantidos separados como medida preventiva anti-homônimo."}
+                </p>
+              )}
+            </div>
+          )}
 
           <p className="text-xs text-muted">
             <strong className="text-foreground">Governança e LGPD:</strong> {identityMatch.guardrailNote}

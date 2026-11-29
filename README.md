@@ -28,13 +28,17 @@ O **YouShop Creator Match** resolve esse atrito em 4 camadas transparentes:
 | `web/app/api/creators/search/route.ts` | `GET /api/creators/search?q=...` — busca real de canais no YouTube com validação Zod, rate-limit e cruzamento com o diretório |
 | `web/app/api/analyze/youtube/route.ts` | `POST /api/analyze/youtube` — ETL completo, métricas observadas, contexto de campanha YouShop/CONAR e IA multimodal (com fallback) |
 | `web/app/api/explain/route.ts` | `POST /api/explain` — explicação de match e briefing server-only com Gemini e fallback determinístico |
-| `web/app/page.tsx` | Home unificada com filtros determinísticos reais, busca rápida de qualquer creator real e atalho direto para `/analyze` |
-| `web/app/analyze/page.tsx` | Busca interativa de canais reais + diagnóstico completo vinculado a campanhas da YouShop |
+| `web/app/api/oauth/[platform]/start/route.ts` | `GET /api/oauth/[platform]/start` — preparação OAuth 2.0 server-only (Instagram/TikTok) com bloqueio seguro quando sem credenciais |
+| `web/app/api/oauth/[platform]/callback/route.ts` | `GET /api/oauth/[platform]/callback` — validação de `state` de uso único e troca server-only via `TokenStore` |
+| `web/app/page.tsx` | Home unificada com filtros determinísticos sincronizados na URL, busca rápida de qualquer creator real e atalho direto para `/analyze` |
+| `web/app/analyze/page.tsx` | Busca interativa de canais reais, diagnóstico vinculado a campanhas da YouShop, revisão humana (`suggest_review`) e exportação JSON/PDF |
 | `web/app/creators/[slug]/CreatorView.tsx` | Ficha detalhada do catálogo com contextualização de campanha e salto direto para análise real |
 | `web/app/directory/page.tsx` | Diretório público com 45 links externos verificados (Instagram, YouTube e TikTok) |
+| `pipeline/validate_catalog.py` | Geração determinística de `campaigns.json` e validação estrutural de `public-creators.json` (stdlib Python) |
 | `web/public/data/public-creators.json` | Catálogo público de referência (links, fonte e data de checagem; sem métricas comerciais) |
 | `web/public/data/campaigns.json` | Campanhas/produtos de referência da YouShop (físicos e digitais, comissão e alertas regulatórios) |
 | `docs/analysis.md` | Arquitetura ETL, endpoints, fórmulas determinísticas, LGPD e limites OAuth 2.0 |
+| `docs/technical-debt.md` | Matriz formal de dívida técnica, limites arquiteturais do MVP e plano de evolução para produção |
 
 ---
 
