@@ -11,12 +11,12 @@ const STYLES: Record<GovernanceKind, { label: string; className: string }> = {
   deterministic: {
     label: "Regra Determinística YouShop",
     className:
-      "border-brand-navy/20 bg-surface text-foreground dark:border-line",
+      "border-yellow-400/60 bg-yellow-400/15 text-yellow-800 dark:border-yellow-300/50 dark:bg-yellow-300/10 dark:text-yellow-200",
   },
   ai: {
     label: "Inferência Assistida por IA",
     className:
-      "border-brand-navy-elevated/30 bg-brand-navy/10 text-foreground dark:bg-brand-navy-elevated/60",
+      "border-purple-500/50 bg-purple-500/10 text-purple-800 dark:border-purple-400/50 dark:bg-purple-400/15 dark:text-purple-200",
   },
   oauth: {
     label: "Indisponível · Requer OAuth 2.0",
