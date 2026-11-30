@@ -10,3 +10,8 @@ __pycache__/
 
 # vínculo local com a Vercel
 .vercel
+
+# local pipeline cache and virtualenv
+.cache/
+.venv/
+.pytest_cache/
