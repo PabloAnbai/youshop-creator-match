@@ -16,6 +16,39 @@ O **YouShop Creator Match** resolve esse atrito em 4 camadas transparentes:
 
 ---
 
+## Como o creator é avaliado (Catálogo vs. Busca YouTube)
+
+O sistema separa estritamente a curadoria sobre links públicos catalogados da análise quantitativa/semântica em tempo real via API oficial:
+
+### 1. Perfis guardados no catálogo (`/` e `/creators/[slug]`)
+O diretório público (`web/public/data/public-creators.json`) não inventa nem estima seguidores, cliques ou vendas. O ranqueamento em `web/lib/match.ts` calcula um **Score de Match determinístico (`0–100 pts`)**:
+
+| Critério | Peso máx. | Regra determinística |
+|---|---|---|
+| **Aderência de Nicho / Tipo de Produto** | **50 pts** | Exige compatibilidade com o filtro `fisico`/`digital` e nichos da campanha: `round((nichosCompatíveis / min(nichosAlvo, 2)) × 44) + 6` (`34 pts` em exploração livre). |
+| **Alinhamento de Plataformas Públicas** | **35 pts** | Cruza redes catalogadas (`instagram`, `tiktok`, `youtube`) com os canais desejados: `round((canaisCompatíveis / min(canaisAlvo, 2)) × 35)` (`24 pts` sem filtro). |
+| **Categoria Pública Verificada** | **15 pts** | `+15 pts` quando o perfil possui categoria pública catalogada com data de checagem. |
+
+- **Desempate determinístico:** maior `score` → maior nº de nichos → maior nº de redes públicas → ordem alfabética (`pt-BR`).
+- **Confiança de Identidade Multi-Rede (`0–100%`):** unifica contas de plataformas distintas da mesma pessoa apenas quando há âncora pública verificada sem conflito (`auto_link` ≥ 80%; `suggest_review` 55–79%; bloqueio em `0%` se houver conflito na mesma rede).
+- **Explicação sob demanda (`POST /api/explain`):** gera ângulo criativo, ideias de briefing e alertas CONAR/`#publi` via Gemini (ou fallback local) sem fabricar dados comerciais.
+
+### 2. Busca e análise em tempo real no YouTube (`/analyze`)
+Ao buscar qualquer canal por nome, `@handle`, URL ou `Channel ID` (`POST /api/analyze/youtube`), o pipeline coleta até **20 vídeos recentes**, até **80 comentários públicos anonimizados** (de até 4 vídeos) e até **3 miniaturas** (`*.ytimg.com`):
+
+- **Métricas quantitativas observadas (`calculatePublicMetrics`):**
+  - Inscritos públicos (`null` / *"Não disponível"* se ocultos), views totais e total de vídeos do canal;
+  - **Views medianas por vídeo** e **views medianas por dia** (`views / max(1, idadeEmDias)`);
+  - **Engajamento público mediano (%):** mediana de `(likes + comentários) / views × 100` nos vídeos com dados completos;
+  - **Views / inscritos medianos (%):** `viewsMedianas / inscritosPúblicos × 100`;
+  - **Detecção de desempenho atípico (outliers):** sinaliza vídeos com `views/dia ≥ 3×` a mediana do canal **e** `Modified Z-Score (MAD) ≥ 3,5` (mínimo de 10 vídeos; tratado como possível viralização, nunca prova de fraude).
+- **Leitura multimodal e audiência (`analyzePublicContent`):** tom de voz, valores com evidência, vocabulário, nichos, temas sensíveis (brand safety), sentimento agregado (`Positivo`, `Neutro`, `Negativo`, `Misto`), temas/interesses recorrentes nos comentários (sem inferência demográfica) e objetos visíveis nas miniaturas via Gemini `2.5-flash` com `responseSchema` (ou heurística lexical determinística se `GEMINI_API_KEY` estiver ausente/indisponível).
+- **Contexto de campanha YouShop & Identidade:** quando uma campanha é selecionada, gera checklist CONAR/prevenção de chargeback (`buildCampaignFitAssessment`) e cruza o canal com o diretório local (`resolveYouTubeIdentityInCatalog`).
+
+Detalhes completos das fórmulas e matrizes estão em [`docs/analysis.md`](./docs/analysis.md).
+
+---
+
 ## Estrutura principal
 
 | Caminho | Função |

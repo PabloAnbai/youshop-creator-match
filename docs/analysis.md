@@ -44,7 +44,7 @@ flowchart LR
   - `playlistItems.list`: até 20 vídeos recentes do canal;
   - `videos.list`: estatísticas e miniaturas públicas;
   - `commentThreads.list`: até 100 comentários por vídeo nos 4 vídeos mais recentes (concorrência controlada, truncados a 800 caracteres, sem qualquer identificador de comentarista e limitados a 80 comentários na amostra semântica).
-  - Miniaturas: até 3 imagens de `i.ytimg.com` (HTTPS, máximo 1 MB cada).
+  - Miniaturas: até 3 imagens oficiais `*.ytimg.com` (HTTPS com validação de redirecionamento e limite de 1 MB cada).
 - Quando `campaignId` da YouShop é informado, cruza o resultado com a campanha (produto físico/digital, ticket, comissão, checklist CONAR `#publi` e notas operacionais de prevenção de chargeback/estorno).
 - Resiliência HTTP (`web/lib/etl/http-client.ts`): `fetch` assíncrono nativo com `AbortSignal.timeout` e **Exponential Backoff com Jitter** em falhas transitórias (`429` respeitando `Retry-After`, `500`, `502`, `503`, `504`), sem repetir erros `400/401/403/404`.
 
@@ -58,11 +58,22 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 ```
 
-As chaves são estritamente **server-only** e nunca são enviadas ao navegador nem impressas em logs.
+As chaves são estritamente **server-only** (`GEMINI_API_KEY` também aceita `GOOGLE_API_KEY` como fallback server-only) e nunca são enviadas ao navegador nem impressas em logs.
 
 ---
 
-## Métricas derivadas (determinísticas)
+## Score determinístico do catálogo público (`web/lib/match.ts`)
+
+Para os perfis guardados em `web/public/data/public-creators.json` (sem métricas comerciais simuladas), o ranqueamento calcula uma nota de `0` a `100`:
+
+- **Aderência de Nicho e Tipo de Produto (até 50 pts):** filtra perfis incompatíveis com `productType` (`fisico` vs. `digital`) ou sem interseção com os nichos buscados; pontua `round((matchedNiches / min(targetNiches, 2)) × 44) + 6` (ou `34 pts` quando nenhum nicho/campanha está ativo).
+- **Alinhamento de Canais Públicos (até 35 pts):** filtra canais selecionados manualmente pelo usuário e pontua `round((matchedChannels / min(targetChannels, 2)) × 35)` (ou `24 pts` sem canais alvo).
+- **Categoria Pública Verificada (+15 pts):** atribuído quando o registro possui `category` pública catalogada.
+- **Critérios de desempate:** maior `score` → maior quantidade de nichos → maior quantidade de plataformas públicas → ordem alfabética (`pt-BR`).
+
+---
+
+## Métricas derivadas da YouTube Data API v3 (determinísticas)
 
 - **Views medianas por vídeo:** mediana das contagens públicas dos vídeos coletados.
 - **Views por dia:** contagem acumulada dividida pela idade do vídeo em dias (idade mínima de 1 dia).
