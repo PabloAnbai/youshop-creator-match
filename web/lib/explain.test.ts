@@ -1,7 +1,7 @@
 // Run with `npm test` (node:test; Node strips the types via test/ts-hooks.mjs).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { explainCreator, parseExplainJson } from "./gemini.ts";
+import { EXPLAIN_RESPONSE_SCHEMA, explainCreator, parseExplainJson } from "./gemini.ts";
 import { buildDeterministicAnalysis, buildDeterministicBriefing, complianceAlertsFor } from "./guide.ts";
 import { EMPTY_PROFILE } from "./profile-store.ts";
 import type { Campaign, Creator } from "./types.ts";
@@ -87,4 +87,13 @@ test("explainCreator falls back deterministically when GEMINI_API_KEY is absent"
     if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
     if (prevGoogle !== undefined) process.env.GOOGLE_API_KEY = prevGoogle;
   }
+});
+
+test("EXPLAIN_RESPONSE_SCHEMA declares all required ExplainAnalysis fields", () => {
+  assert.deepEqual(EXPLAIN_RESPONSE_SCHEMA.required, [
+    "whyMatch",
+    "suggestedAngle",
+    "briefingIdeas",
+    "attentionAndEthics",
+  ]);
 });

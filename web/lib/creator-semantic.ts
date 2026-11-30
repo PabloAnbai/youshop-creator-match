@@ -186,7 +186,7 @@ export function buildSemanticPrompt(
   };
 
   const campaignContext = campaign
-    ? `\nCONTEXTO DA CAMPANHA YOUSHOOP (apenas para orientar relevância de temas e alertas de brand safety; não invente aderência sem evidência):
+    ? `\nCONTEXTO DA CAMPANHA YouShop (apenas para orientar relevância de temas e alertas de brand safety; não invente aderência sem evidência):
 - Produto: ${campaign.name} (${campaign.brand}) | Tipo: ${campaign.productType === "fisico" ? "Produto físico" : "Produto digital"}
 - Objetivo: ${campaign.goal}
 - Alerta regulatório / prevenção de estorno: ${campaign.complianceAlert}\n`
