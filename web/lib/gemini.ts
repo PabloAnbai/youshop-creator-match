@@ -15,6 +15,11 @@ import type {
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const TIMEOUT_MS = 30_000;
 
+export function resolveGeminiApiKey(): string | undefined {
+  const key = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
+  return key ? key : undefined;
+}
+
 export function buildExplainPrompt(
   creator: Creator,
   profile: CampaignFilterProfile,
@@ -98,7 +103,7 @@ export async function explainCreator(
   profile: CampaignFilterProfile,
   campaign?: Campaign | null,
 ): Promise<Extract<ExplainResponse, { ok: true }>> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = resolveGeminiApiKey();
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
 
   if (!apiKey) {
@@ -117,6 +122,9 @@ export async function explainCreator(
     const response = await ai.models.generateContent({
       model,
       contents: buildExplainPrompt(creator, profile, campaign),
+      config: {
+        responseMimeType: "application/json",
+      },
     });
     const parsed = parseExplainJson(response.text ?? "");
     if (!parsed) {

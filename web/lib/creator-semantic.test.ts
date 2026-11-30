@@ -52,12 +52,17 @@ test("buildSemanticPrompt caps comments at 80, truncates long text at 500 chars,
 
 test("analyzePublicContent falls back deterministically when GEMINI_API_KEY is missing", async () => {
   const originalKey = process.env.GEMINI_API_KEY;
+  const originalGoogleKey = process.env.GOOGLE_API_KEY;
   delete process.env.GEMINI_API_KEY;
+  delete process.env.GOOGLE_API_KEY;
   try {
     const outcome = await analyzePublicContent(
       SAMPLE_CHANNEL,
       SAMPLE_VIDEOS,
-      [{ text: "Adorei a explicação clara!", publishedAt: "2026-10-02T10:00:00Z" }],
+      [
+        { text: "Adorei a explicação clara sobre skincare!", publishedAt: "2026-10-02T10:00:00Z" },
+        { text: "Skincare excelente, parabéns!", publishedAt: "2026-10-02T11:00:00Z" },
+      ],
       [],
       1,
     );
@@ -65,9 +70,14 @@ test("analyzePublicContent falls back deterministically when GEMINI_API_KEY is m
     assert.equal(outcome.fallbackReason, "missing_api_key");
     assert.equal(outcome.model, "local-deterministic");
     assert.ok(outcome.analysis.limitations.length > 0);
+    assert.ok(outcome.analysis.niches.length > 0);
+    assert.equal(outcome.analysis.sentiment.classified, 2);
+    assert.equal(outcome.analysis.sentiment.positive, 2);
   } finally {
     if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalKey;
+    if (originalGoogleKey === undefined) delete process.env.GOOGLE_API_KEY;
+    else process.env.GOOGLE_API_KEY = originalGoogleKey;
   }
 });
 
@@ -123,8 +133,8 @@ test("analyzePublicContent maps 429 errors to rate_limited fallback and parses v
     niches: [{ niche: "Cosméticos", evidence: ["Resenha Sérum Vitamina C"], confidence: "alta" }],
     sensitiveTopics: [],
     commentThemes: [{ theme: "Dúvidas de uso", commentIndexes: [0] }],
-    commentSentiments: [{ commentIndex: 0, sentiment: "positive" }],
-    audienceInterests: [{ interest: "Skincare diurno", evidence: "Pergunta sobre rotina", confidence: "média" }],
+    commentSentiments: [{ commentIndex: 0, sentiment: "positivo" }],
+    audienceInterests: [{ interest: "Skincare diurno", evidence: "Pergunta sobre rotina", confidence: "media" }],
     objects: [
       { label: "frasco conta-gotas", videoIds: ["vid-1", "invented-id"], confidence: "alta" },
       { label: "objeto fantasma", videoIds: ["unknown-video"], confidence: "baixa" },

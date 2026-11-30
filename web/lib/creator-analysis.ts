@@ -35,6 +35,7 @@ export type AnalyzedVideo = {
   comments: number | null;
   viewsPerDay: number | null;
   engagementRatePercent: number | null;
+  thumbnailUrl?: string | null;
 };
 
 export type VideoOutlier = {
@@ -165,46 +166,260 @@ export function buildCampaignFitAssessment(
   };
 }
 
+export type FallbackReason = "missing_api_key" | "rate_limited" | "api_error" | "invalid_format";
+
+const PT_STOPWORDS = new Set([
+  "para", "como", "mais", "muito", "isso", "esse", "essa", "este", "esta", "aqui",
+  "sobre", "tudo", "todos", "todas", "cada", "fazer", "feito", "feita", "quando",
+  "onde", "porque", "porquê", "pelo", "pela", "pelos", "pelas", "entre", "depois",
+  "antes", "agora", "ainda", "sempre", "nunca", "hoje", "ontem", "amanha", "amanhã",
+  "canal", "video", "vídeo", "videos", "vídeos", "novo", "nova", "novos", "novas",
+  "parte", "melhor", "melhores", "maior", "menor", "você", "voce", "vocês", "voces",
+  "nosso", "nossa", "dele", "dela", "deles", "delas", "quem", "qual", "quais",
+  "with", "from", "that", "this", "have", "your", "http", "https", "youtube",
+  "inscreva", "deixe", "like", "redes", "sociais", "link", "links", "oficial",
+]);
+
+const NICHE_LEXICON: { niche: string; keywords: string[] }[] = [
+  {
+    niche: "Games e Gameplay",
+    keywords: ["game", "games", "gameplay", "jogo", "jogos", "gamer", "playstation", "xbox", "nintendo", "steam", "gta", "minecraft", "valorant", "fortnite", "console", "rpg", "fps"],
+  },
+  {
+    niche: "Tecnologia e Software",
+    keywords: ["tecnologia", "tech", "software", "programação", "codigo", "código", "celular", "smartphone", "iphone", "android", "notebook", "computador", "inteligência artificial", "review", "unboxing", "aplicativo"],
+  },
+  {
+    niche: "Finanças e Educação Financeira",
+    keywords: ["finanças", "financas", "investimento", "investimentos", "investir", "dinheiro", "renda", "bolsa", "tesouro", "economia", "cartão", "cartao", "orçamento", "orcamento", "aposentadoria", "dividendos"],
+  },
+  {
+    niche: "Beleza e Cuidados Pessoais",
+    keywords: ["beleza", "maquiagem", "makeup", "skincare", "pele", "cabelo", "capilar", "cosméticos", "cosmeticos", "dermocosméticos", "hidratante", "sérum", "serum", "batom", "perfume"],
+  },
+  {
+    niche: "Educação, Ciência e Produtividade",
+    keywords: ["aula", "curso", "aprenda", "aprender", "tutorial", "como fazer", "ciência", "ciencia", "experimento", "estudo", "produtividade", "carreira", "explicação", "guia", "passo a passo"],
+  },
+  {
+    niche: "Fitness, Saúde e Nutrição",
+    keywords: ["treino", "academia", "fitness", "suplemento", "creatina", "whey", "dieta", "nutrição", "nutricao", "corrida", "musculação", "musculacao"],
+  },
+  {
+    niche: "Moda e Lifestyle",
+    keywords: ["moda", "look", "looks", "roupa", "roupas", "estilo", "vlog", "viagem", "compras", "provador", "acessórios", "acessorios"],
+  },
+  {
+    niche: "Entretenimento, Cultura Pop e Humor",
+    keywords: ["filme", "filmes", "série", "serie", "cinema", "trailer", "react", "reação", "reacao", "comédia", "comedia", "humor", "podcast", "cortes", "história", "historia", "música", "musica"],
+  },
+];
+
+const POSITIVE_WORDS = [
+  "bom", "boa", "ótimo", "otimo", "ótima", "otima", "excelente", "incrível", "incrivel",
+  "amei", "adoro", "adorei", "parabéns", "parabens", "top", "melhor", "perfeito",
+  "perfeita", "maravilhoso", "maravilhosa", "obrigado", "obrigada", "ajudou", "útil",
+  "util", "sensacional", "brabo", "demais", "show", "massa", "legal", "curti", "❤️", "👏", "🔥", "😍",
+];
+
+const NEGATIVE_WORDS = [
+  "ruim", "péssimo", "pessimo", "péssima", "pessima", "horrível", "horrivel", "erro",
+  "errado", "enganoso", "mentira", "golpe", "triste", "decepção", "decepcao", "fraco",
+  "pior", "infelizmente", "reclamação", "reclamacao", "travando", "problema", "odiei", "👎", "😡",
+];
+
+function tokenizeWords(text: string): string[] {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter(
+    (word) => !PT_STOPWORDS.has(word) && !/^\d+$/.test(word),
+  );
+}
+
+function classifyLexicalSentiment(text: string): SentimentLabel {
+  const lower = text.toLowerCase();
+  const hasPositive = POSITIVE_WORDS.some((token) => lower.includes(token));
+  const hasNegative = NEGATIVE_WORDS.some((token) => lower.includes(token));
+  if (hasPositive && hasNegative) return "mixed";
+  if (hasPositive) return "positive";
+  if (hasNegative) return "negative";
+  return "neutral";
+}
+
 export function buildDeterministicSemanticFallback(
   channel: CreatorChannel,
   videos: PublicVideo[],
-  commentsCount: number,
+  commentsOrCount: PublicComment[] | number,
   thumbnailsAvailable: number,
+  fallbackReason: FallbackReason = "missing_api_key",
 ): CreatorSemanticAnalysis {
+  const sampledComments = Array.isArray(commentsOrCount)
+    ? commentsOrCount.slice(0, 80)
+    : [];
+  const commentsCount = Array.isArray(commentsOrCount)
+    ? sampledComments.length
+    : commentsOrCount;
+
+  const wordCounts = new Map<string, number>();
+  const bigramCounts = new Map<string, number>();
+  for (const video of videos) {
+    const titleTokens = tokenizeWords(video.title);
+    const descTokens = tokenizeWords(video.description.slice(0, 400));
+    for (const token of [...titleTokens, ...descTokens]) {
+      wordCounts.set(token, (wordCounts.get(token) ?? 0) + 1);
+    }
+    for (let i = 0; i < titleTokens.length - 1; i++) {
+      const bigram = `${titleTokens[i]} ${titleTokens[i + 1]}`;
+      bigramCounts.set(bigram, (bigramCounts.get(bigram) ?? 0) + 1);
+    }
+  }
+
+  const topTerms = [...wordCounts.entries()]
+    .filter(([, count]) => count >= (videos.length >= 3 ? 2 : 1))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([term]) => term);
+
+  const topExpressions = [...bigramCounts.entries()]
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([phrase]) => phrase);
+
+  const exclamations = videos.filter((video) => video.title.includes("!")).length;
+  const questions = videos.filter((video) => video.title.includes("?")).length;
+  const numberedSeries = videos.filter((video) => /#\d+|ep\.?\s*\d+|parte\s*\d+/i.test(video.title)).length;
+
+  const styleTraits: string[] = [];
+  if (numberedSeries >= 3) styleTraits.push("episódios/séries numeradas");
+  if (exclamations >= Math.max(3, Math.ceil(videos.length * 0.4))) styleTraits.push("títulos enfáticos com exclamação");
+  if (questions >= 3) styleTraits.push("chamadas em formato de pergunta");
+  if (styleTraits.length === 0) styleTraits.push("títulos descritivos diretos");
+
   const sampleTitles = videos.slice(0, 3).map((v) => v.title);
+
+  const niches: CreatorSemanticAnalysis["niches"] = [];
+  for (const entry of NICHE_LEXICON) {
+    const matchedTitles: string[] = [];
+    let hits = 0;
+    if (entry.keywords.some((kw) => channel.description.toLowerCase().includes(kw))) {
+      hits += 2;
+    }
+    for (const video of videos) {
+      const haystack = `${video.title} ${video.description.slice(0, 300)}`.toLowerCase();
+      if (entry.keywords.some((kw) => haystack.includes(kw))) {
+        hits += 1;
+        if (matchedTitles.length < 3) matchedTitles.push(`Vídeo: "${video.title.slice(0, 80)}"`);
+      }
+    }
+    if (hits >= 1 && matchedTitles.length > 0) {
+      niches.push({
+        niche: entry.niche,
+        evidence: matchedTitles,
+        confidence: hits >= 6 ? "média" : "baixa",
+      });
+    }
+  }
+  niches.sort((a, b) => b.evidence.length - a.evidence.length);
+
+  const values: CreatorSemanticAnalysis["values"] = [];
+  const disclosureVideo = videos.find((video) =>
+    /#publi|parceria paga|publicidade|patrocínio|patrocinio|cupom/i.test(`${video.title} ${video.description}`),
+  );
+  if (disclosureVideo) {
+    values.push({
+      value: "Sinalização comercial / cupons em descrição",
+      evidence: `Menção explícita em "${disclosureVideo.title.slice(0, 70)}"`,
+      confidence: "média",
+    });
+  }
+  if (numberedSeries >= 3) {
+    values.push({
+      value: "Continuidade editorial em série",
+      evidence: `${numberedSeries} de ${videos.length} vídeos recentes seguem numeração sequencial.`,
+      confidence: "média",
+    });
+  }
+  const educationalVideo = videos.find((video) =>
+    /como |tutorial|guia|explicando|passo a passo|dicas|aula|resenha/i.test(video.title),
+  );
+  if (educationalVideo) {
+    values.push({
+      value: "Abordagem demonstrativa / orientativa",
+      evidence: `Formato observado em "${educationalVideo.title.slice(0, 70)}"`,
+      confidence: "baixa",
+    });
+  }
+
+  const sentiment = { positive: 0, neutral: 0, negative: 0, mixed: 0 };
+  const commentWordIndexes = new Map<string, number[]>();
+  sampledComments.forEach((comment, index) => {
+    sentiment[classifyLexicalSentiment(comment.text)]++;
+    const uniqueWords = new Set(tokenizeWords(comment.text));
+    for (const word of uniqueWords) {
+      const list = commentWordIndexes.get(word) ?? [];
+      list.push(index);
+      commentWordIndexes.set(word, list);
+    }
+  });
+
+  const commentThemes = [...commentWordIndexes.entries()]
+    .filter(([, indexes]) => indexes.length >= 2)
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, 6)
+    .map(([theme, indexes]) => ({
+      theme,
+      count: indexes.length,
+      percent: commentsCount > 0 ? Math.round((indexes.length / commentsCount) * 100) : 0,
+    }));
+
+  const audienceInterests: CreatorSemanticAnalysis["audienceInterests"] = commentThemes
+    .slice(0, 4)
+    .map((item) => ({
+      interest: `Tópico recorrente nos comentários: ${item.theme}`,
+      evidence: `Citado em ${item.count} comentário(s) da amostra pública (${item.percent}%).`,
+      confidence: "baixa",
+    }));
+
+  const reasonLabel =
+    fallbackReason === "missing_api_key"
+      ? "GEMINI_API_KEY não configurada no servidor"
+      : fallbackReason === "rate_limited"
+        ? "limite temporário (429) da API Gemini"
+        : fallbackReason === "invalid_format"
+          ? "resposta do modelo fora do schema esperado"
+          : "indisponibilidade temporária da API Gemini";
+
   return {
     voice: {
-      summary: `Análise semântica em modo determinístico local para ${channel.title}. O canal reúne ${videos.length} vídeo(s) na amostra recente e ${commentsCount} comentário(s) públicos anonimizados.`,
+      summary: `Análise em modo determinístico local para ${channel.title} (${reasonLabel}). O canal reúne ${videos.length} vídeo(s) na amostra recente e ${commentsCount} comentário(s) públicos anonimizados, com predomínio de ${styleTraits.join(", ")}.`,
       signals:
         sampleTitles.length > 0
           ? sampleTitles.map((title) => `Título recente: "${title.slice(0, 70)}"`)
           : ["Sem vídeos recentes disponíveis na amostra."],
     },
-    values: [],
+    values,
     vocabulary: {
-      register: "Indisponível sem inferência de IA (configure GEMINI_API_KEY para leitura lexical).",
-      terms: [],
-      expressions: [],
+      register: `Heurística lexical determinística sobre títulos e descrições (${styleTraits.join("; ")}) — motivo do fallback: ${reasonLabel}.`,
+      terms: topTerms,
+      expressions: topExpressions,
     },
-    niches: [],
+    niches: niches.slice(0, 4),
     sensitiveTopics: [],
-    commentThemes: [],
+    commentThemes,
     sentiment: {
-      positive: 0,
-      neutral: 0,
-      negative: 0,
-      mixed: 0,
-      classified: 0,
-      unclassified: commentsCount,
+      ...sentiment,
+      classified: sampledComments.length,
+      unclassified: Math.max(0, commentsCount - sampledComments.length),
     },
-    audienceInterests: [],
+    audienceInterests,
     objects: [],
     visualCoverage: {
       thumbnailsAnalyzed: 0,
       thumbnailsAvailable,
     },
     limitations: [
-      "Leitura semântica e visual via Gemini não foi executada (modo fallback determinístico); as métricas observadas da YouTube Data API v3 permanecem 100% reais.",
+      `Leitura multimodal via Gemini não concluída (${reasonLabel}); foi aplicada heurística lexical determinística sobre os dados reais da YouTube Data API v3.`,
+      "Sentimento, vocabulário e nichos no modo determinístico usam correspondência lexical simples e exigem revisão humana.",
+      "Reconhecimento de objetos em miniaturas requer resposta multimodal ativa do Gemini.",
     ],
   };
 }
@@ -263,6 +478,7 @@ export function calculatePublicMetrics(
       comments: video.comments,
       viewsPerDay: dailyViews,
       engagementRatePercent: engagementRate,
+      thumbnailUrl: video.thumbnailUrl,
     };
   });
 
@@ -333,12 +549,23 @@ function isString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function isConfidence(value: unknown): value is Confidence {
-  return value === "baixa" || value === "média" || value === "alta";
+function normalizeConfidence(value: unknown): Confidence | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "baixa" || normalized === "low") return "baixa";
+  if (normalized === "média" || normalized === "media" || normalized === "medium") return "média";
+  if (normalized === "alta" || normalized === "high") return "alta";
+  return null;
 }
 
-function isSentimentLabel(value: unknown): value is SentimentLabel {
-  return value === "positive" || value === "neutral" || value === "negative" || value === "mixed";
+function normalizeSentimentLabel(value: unknown): SentimentLabel | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "positive" || normalized === "positivo") return "positive";
+  if (normalized === "neutral" || normalized === "neutro") return "neutral";
+  if (normalized === "negative" || normalized === "negativo") return "negative";
+  if (normalized === "mixed" || normalized === "misto") return "mixed";
+  return null;
 }
 
 function parseEvidenceItems<T>(
@@ -348,11 +575,13 @@ function parseEvidenceItems<T>(
 ): T[] | null {
   if (!Array.isArray(value)) return null;
   const parsed: T[] = [];
-  for (const item of value.slice(0, limit)) {
+  for (const item of value) {
     if (!isRecord(item)) return null;
     const result = parse(item);
-    if (result === null) return null;
-    parsed.push(result);
+    if (result !== null) {
+      parsed.push(result);
+      if (parsed.length >= limit) break;
+    }
   }
   return parsed;
 }
@@ -367,69 +596,70 @@ export function parseRawSemanticAnalysis(value: unknown): RawSemanticAnalysis | 
   if (
     !isString(voiceSummary) ||
     !Array.isArray(voiceSignals) ||
-    !voiceSignals.every(isString) ||
     !isString(register) ||
     !Array.isArray(terms) ||
-    !terms.every(isString) ||
-    !Array.isArray(expressions) ||
-    !expressions.every(isString)
+    !Array.isArray(expressions)
   ) {
     return null;
   }
+  const cleanSignals = voiceSignals.filter(isString).map((item) => item.trim());
+  const cleanTerms = terms.filter(isString).map((item) => item.trim());
+  const cleanExpressions = expressions.filter(isString).map((item) => item.trim());
 
   const values = parseEvidenceItems(value.values, (item) => {
-    if (!isString(item.value) || !isString(item.evidence) || !isConfidence(item.confidence)) return null;
-    return { value: item.value, evidence: item.evidence, confidence: item.confidence };
+    const confidence = normalizeConfidence(item.confidence);
+    if (!isString(item.value) || !isString(item.evidence) || !confidence) return null;
+    return { value: item.value.trim(), evidence: item.evidence.trim(), confidence };
   }, 8);
   const niches = parseEvidenceItems(value.niches, (item) => {
-    if (
-      !isString(item.niche) ||
-      !Array.isArray(item.evidence) ||
-      !item.evidence.every(isString) ||
-      !isConfidence(item.confidence)
-    ) return null;
-    return { niche: item.niche, evidence: item.evidence.slice(0, 3), confidence: item.confidence };
+    const confidence = normalizeConfidence(item.confidence);
+    const rawEvidence = Array.isArray(item.evidence)
+      ? item.evidence.filter(isString).map((entry) => entry.trim())
+      : isString(item.evidence)
+        ? [item.evidence.trim()]
+        : [];
+    if (!isString(item.niche) || rawEvidence.length === 0 || !confidence) return null;
+    return { niche: item.niche.trim(), evidence: rawEvidence.slice(0, 3), confidence };
   }, 8);
   const sensitiveTopics = parseEvidenceItems(value.sensitiveTopics, (item) => {
     if (!isString(item.topic) || !isString(item.evidence) || !isString(item.context)) return null;
-    return { topic: item.topic, evidence: item.evidence, context: item.context };
+    return {
+      topic: item.topic.trim(),
+      evidence: item.evidence.trim(),
+      context: item.context.trim(),
+    };
   }, 8);
   const commentThemes = parseEvidenceItems(value.commentThemes, (item) => {
-    if (
-      !isString(item.theme) ||
-      !Array.isArray(item.commentIndexes) ||
-      !item.commentIndexes.every((index) => Number.isInteger(index) && index >= 0)
-    ) return null;
+    if (!isString(item.theme) || !Array.isArray(item.commentIndexes)) return null;
     const indexes = item.commentIndexes.filter(
       (index): index is number => typeof index === "number" && Number.isInteger(index) && index >= 0,
     );
+    if (indexes.length === 0) return null;
     return {
-      theme: item.theme,
+      theme: item.theme.trim(),
       commentIndexes: [...new Set(indexes)].slice(0, 100),
     };
   }, 12);
   const commentSentiments = parseEvidenceItems(value.commentSentiments, (item) => {
-    if (
-      !Number.isInteger(item.commentIndex) ||
-      !isSentimentLabel(item.sentiment)
-    ) return null;
-    return { commentIndex: Number(item.commentIndex), sentiment: item.sentiment };
+    const sentiment = normalizeSentimentLabel(item.sentiment);
+    if (!Number.isInteger(item.commentIndex) || !sentiment) return null;
+    return { commentIndex: Number(item.commentIndex), sentiment };
   }, 100);
   const audienceInterests = parseEvidenceItems(value.audienceInterests, (item) => {
-    if (!isString(item.interest) || !isString(item.evidence) || !isConfidence(item.confidence)) return null;
-    return { interest: item.interest, evidence: item.evidence, confidence: item.confidence };
+    const confidence = normalizeConfidence(item.confidence);
+    if (!isString(item.interest) || !isString(item.evidence) || !confidence) return null;
+    return { interest: item.interest.trim(), evidence: item.evidence.trim(), confidence };
   }, 8);
   const objects = parseEvidenceItems(value.objects, (item) => {
-    if (
-      !isString(item.label) ||
-      !Array.isArray(item.videoIds) ||
-      !item.videoIds.every(isString) ||
-      !isConfidence(item.confidence)
-    ) return null;
-    return { label: item.label, videoIds: [...new Set(item.videoIds)].slice(0, 3), confidence: item.confidence };
+    const confidence = normalizeConfidence(item.confidence);
+    const ids = Array.isArray(item.videoIds)
+      ? item.videoIds.filter(isString).map((id) => id.trim())
+      : [];
+    if (!isString(item.label) || ids.length === 0 || !confidence) return null;
+    return { label: item.label.trim(), videoIds: [...new Set(ids)].slice(0, 3), confidence };
   }, 20);
-  const limitations = Array.isArray(value.limitations) && value.limitations.every(isString)
-    ? value.limitations.slice(0, 8)
+  const limitations = Array.isArray(value.limitations)
+    ? value.limitations.filter(isString).map((item) => item.trim()).slice(0, 8)
     : null;
 
   if (
@@ -446,12 +676,12 @@ export function parseRawSemanticAnalysis(value: unknown): RawSemanticAnalysis | 
   }
 
   return {
-    voice: { summary: voiceSummary, signals: voiceSignals.slice(0, 8) },
+    voice: { summary: voiceSummary.trim(), signals: cleanSignals.slice(0, 8) },
     values,
     vocabulary: {
-      terms: terms.slice(0, 20),
-      register,
-      expressions: expressions.slice(0, 12),
+      terms: cleanTerms.slice(0, 20),
+      register: register.trim(),
+      expressions: cleanExpressions.slice(0, 12),
     },
     niches,
     sensitiveTopics,

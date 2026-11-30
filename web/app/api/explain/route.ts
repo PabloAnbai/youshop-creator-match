@@ -2,7 +2,7 @@
 import { clientKey, jsonResponse, readJsonBody } from "@/lib/api-utils";
 import { getCampaign, getCreator } from "@/lib/creators";
 import { ExplainRequestSchema } from "@/lib/etl/schemas";
-import { explainCreator } from "@/lib/gemini";
+import { explainCreator, resolveGeminiApiKey } from "@/lib/gemini";
 import { createRateLimiter } from "@/lib/rate-limit";
 import type { CampaignFilterProfile, Channel, ExplainResponse, Niche } from "@/lib/types";
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return fail(404, "not_found", `Creator "${parsed.data.slug}" não encontrado no diretório público.`);
   }
 
-  if (process.env.GEMINI_API_KEY?.trim()) {
+  if (resolveGeminiApiKey()) {
     const rateLimit = consumeExplainLimit(clientKey(request));
     if (!rateLimit.allowed) {
       return fail(

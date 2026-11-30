@@ -13,7 +13,9 @@ import { clearYouTubeProviderCache } from "@/lib/youtube-data";
 
 test("POST /api/explain returns 400, 404, 413, and 200 deterministic fallback with Cache-Control: no-store", async () => {
   const originalGemini = process.env.GEMINI_API_KEY;
+  const originalGoogle = process.env.GOOGLE_API_KEY;
   delete process.env.GEMINI_API_KEY;
+  delete process.env.GOOGLE_API_KEY;
   try {
     const oversized = await postExplain(
       new Request("http://localhost/api/explain", {
@@ -74,6 +76,8 @@ test("POST /api/explain returns 400, 404, 413, and 200 deterministic fallback wi
   } finally {
     if (originalGemini === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalGemini;
+    if (originalGoogle === undefined) delete process.env.GOOGLE_API_KEY;
+    else process.env.GOOGLE_API_KEY = originalGoogle;
   }
 });
 

@@ -1,11 +1,19 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { GovernanceBadge } from "@/components/GovernanceBadge";
 import { fetchJson } from "@/lib/client-data";
-import type { CreatorAnalysisReport } from "@/lib/creator-analysis";
+import type { CreatorAnalysisReport, FallbackReason } from "@/lib/creator-analysis";
+
+const FALLBACK_REASON_BADGES: Record<FallbackReason, string> = {
+  missing_api_key: "Modo Fallback · GEMINI_API_KEY ausente",
+  rate_limited: "Modo Fallback · Limite 429 Gemini",
+  api_error: "Modo Fallback · Erro na API Gemini",
+  invalid_format: "Modo Fallback · Resposta fora do formato",
+};
 import type { NormalizedCreatorProfile, PlatformConnectionState } from "@/lib/etl/schemas";
 import { CHANNEL_LABELS } from "@/lib/labels";
 import type { Campaign, CatalogIdentityMatch } from "@/lib/types";
@@ -87,6 +95,11 @@ function PlatformCapabilitiesPanel({
 function Report({ report }: { report: CreatorAnalysisReport }) {
   const { channel, metrics, analysis, campaignFit, identityMatch } = report;
   const [reviewDecision, setReviewDecision] = useState<"pending" | "confirmed_visual" | "kept_separate">("pending");
+  const isFallback = report.analysisSource === "fallback";
+  const fallbackLabel = FALLBACK_REASON_BADGES[report.fallbackReason ?? "missing_api_key"];
+  const sampledThumbnails = metrics.analyzedVideos
+    .slice(0, 3)
+    .filter((video): video is typeof video & { thumbnailUrl: string } => Boolean(video.thumbnailUrl));
   const sentimentTotal = Math.max(1, metrics.commentsAnalyzed);
   const sentimentRows = [
     ["Positivo", analysis.sentiment.positive],
@@ -134,7 +147,7 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
                 label={
                   report.analysisSource === "gemini"
                     ? `IA Multimodal (${report.analysisModel})`
-                    : "Fallback determinístico local"
+                    : fallbackLabel
                 }
               />
             </div>
@@ -378,7 +391,7 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
             label={
               report.analysisSource === "gemini"
                 ? "Inferência Assistida por IA · Revisão Humana"
-                : "Modo Fallback Determinístico"
+                : fallbackLabel
             }
           />
         </div>
@@ -520,14 +533,41 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-line bg-card p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-line bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-semibold">Reconhecimento visual em miniaturas</h3>
-          <GovernanceBadge kind="ai" />
+          <GovernanceBadge kind={isFallback ? "observed" : "ai"} label={isFallback ? "Miniaturas observadas (YouTube API)" : undefined} />
         </div>
         <p className="text-xs text-muted">
-          {analysis.visualCoverage.thumbnailsAnalyzed} analisadas de {analysis.visualCoverage.thumbnailsAvailable} disponíveis; miniaturas não representam necessariamente o vídeo completo.
+          {analysis.visualCoverage.thumbnailsAnalyzed} analisadas por IA de {analysis.visualCoverage.thumbnailsAvailable} disponíveis; miniaturas não representam necessariamente o vídeo completo.
         </p>
+        {sampledThumbnails.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {sampledThumbnails.map((video) => (
+              <a
+                key={video.id}
+                href={`https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group overflow-hidden rounded-xl border border-line bg-background transition hover:border-brand-navy/40"
+              >
+                <div className="relative aspect-video w-full overflow-hidden bg-surface">
+                  <Image
+                    src={video.thumbnailUrl}
+                    alt={`Miniatura pública do vídeo ${video.title}`}
+                    width={480}
+                    height={270}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <p className="line-clamp-2 p-2.5 text-xs font-medium leading-snug group-hover:underline">
+                  {video.title}
+                </p>
+              </a>
+            ))}
+          </div>
+        )}
         {analysis.objects.length ? (
           <div className="flex flex-wrap gap-2">
             {analysis.objects.map((object) => (
@@ -540,7 +580,11 @@ function Report({ report }: { report: CreatorAnalysisReport }) {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted">Nenhum objeto reconhecido com confiança suficiente.</p>
+          <p className="text-sm text-muted">
+            {isFallback
+              ? "Miniaturas carregadas via YouTube Data API v3; o reconhecimento automático de objetos requer resposta ativa do Gemini (GEMINI_API_KEY)."
+              : "Nenhum objeto reconhecido com confiança suficiente."}
+          </p>
         )}
       </section>
 
@@ -621,7 +665,12 @@ function AnalyzeContent() {
       if (!response.ok || !payload.ok) {
         throw new Error(payload.message || "Não foi possível buscar canais no YouTube.");
       }
-      setSearchResults(payload.results ?? []);
+      const found = payload.results ?? [];
+      setSearchResults(found);
+      if (found.length > 0) {
+        setSelectedCandidate((prev) => prev ?? found[0]);
+        setTargetInput((prev) => (prev.trim() ? prev : (found[0].handle ?? found[0].externalId)));
+      }
       if (payload.platformCapabilities) {
         setPlatformCapabilities(payload.platformCapabilities);
       }
@@ -650,6 +699,10 @@ function AnalyzeContent() {
         if (cancelled) return;
         const found = payload.results ?? [];
         setSearchResults(found);
+        if (found.length > 0) {
+          setSelectedCandidate((prev) => prev ?? found[0]);
+          setTargetInput((prev) => prev.trim() ? prev : (found[0].handle ?? found[0].externalId));
+        }
         if (payload.platformCapabilities) {
           setPlatformCapabilities(payload.platformCapabilities);
         }

@@ -24,7 +24,18 @@ const MAX_COMMENTS_PER_VIDEO = 100;
 const MAX_TOTAL_COMMENTS = 120;
 const MAX_COMMENT_LENGTH = 800;
 const MAX_THUMBNAIL_BYTES = 1_000_000;
+const MAX_THUMBNAIL_REDIRECTS = 2;
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1_000;
+
+export function isAllowedThumbnailUrl(rawUrl: string | null | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const url = new URL(rawUrl);
+    return url.protocol === "https:" && /^(?:i\d*|img)\.ytimg\.com$/i.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
 
 const searchCache = new TtlCache<string, NormalizedCreatorProfile[]>(SEARCH_CACHE_TTL_MS, 120);
 
@@ -517,47 +528,81 @@ async function listCommentsPaginated(
   return comments;
 }
 
+async function fetchThumbnailBytes(initialUrl: string): Promise<{ mimeType: string; data: string } | null> {
+  if (!isAllowedThumbnailUrl(initialUrl)) return null;
+  let currentUrl = new URL(initialUrl);
+
+  for (let hop = 0; hop <= MAX_THUMBNAIL_REDIRECTS; hop++) {
+    const response = await fetch(currentUrl, {
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location || hop === MAX_THUMBNAIL_REDIRECTS) return null;
+      const redirected = new URL(location, currentUrl);
+      if (!isAllowedThumbnailUrl(redirected.toString())) return null;
+      currentUrl = redirected;
+      continue;
+    }
+
+    if (!response.ok || !response.body) return null;
+
+    const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_THUMBNAIL_BYTES) return null;
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > MAX_THUMBNAIL_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+
+    if (length === 0) return null;
+    return {
+      mimeType,
+      data: Buffer.concat(chunks).toString("base64"),
+    };
+  }
+
+  return null;
+}
+
 async function downloadThumbnail(video: PublicVideo): Promise<ThumbnailImage | null> {
   if (!video.thumbnailUrl) return null;
-  let url: URL;
-  try {
-    url = new URL(video.thumbnailUrl);
-  } catch {
-    return null;
+  const candidates = [video.thumbnailUrl];
+  if (/^[A-Za-z0-9_-]{6,20}$/.test(video.id)) {
+    const fallbackMq = `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`;
+    if (fallbackMq !== video.thumbnailUrl) candidates.push(fallbackMq);
   }
-  if (url.protocol !== "https:" || url.hostname !== "i.ytimg.com") return null;
 
-  const response = await fetch(url, {
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok || !response.body) return null;
-
-  const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
-  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) return null;
-  const declaredLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_THUMBNAIL_BYTES) return null;
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    length += value.byteLength;
-    if (length > MAX_THUMBNAIL_BYTES) {
-      await reader.cancel();
-      return null;
+  for (const candidate of candidates) {
+    try {
+      const fetched = await fetchThumbnailBytes(candidate);
+      if (fetched) {
+        return {
+          videoId: video.id,
+          mimeType: fetched.mimeType,
+          data: fetched.data,
+        };
+      }
+    } catch {
+      // Try next safe thumbnail candidate if available.
     }
-    chunks.push(value);
   }
 
-  return {
-    videoId: video.id,
-    mimeType,
-    data: Buffer.concat(chunks).toString("base64"),
-  };
+  return null;
 }
 
 export type CollectYouTubeTarget =

@@ -73,7 +73,9 @@ test("parseExplainJson extracts valid JSON even with surrounding prose", () => {
 
 test("explainCreator falls back deterministically when GEMINI_API_KEY is absent", async () => {
   const prev = process.env.GEMINI_API_KEY;
+  const prevGoogle = process.env.GOOGLE_API_KEY;
   delete process.env.GEMINI_API_KEY;
+  delete process.env.GOOGLE_API_KEY;
   try {
     const res = await explainCreator(creator, EMPTY_PROFILE, campaign);
     assert.equal(res.ok, true);
@@ -83,5 +85,6 @@ test("explainCreator falls back deterministically when GEMINI_API_KEY is absent"
     assert.ok(res.attentionAndEthics.length >= 2);
   } finally {
     if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+    if (prevGoogle !== undefined) process.env.GOOGLE_API_KEY = prevGoogle;
   }
 });
