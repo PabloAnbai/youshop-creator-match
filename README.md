@@ -72,6 +72,7 @@ Detalhes completos das fórmulas e matrizes estão em [`docs/analysis.md`](./doc
 | `web/public/data/campaigns.json` | Campanhas/produtos de referência da YouShop (físicos e digitais, comissão e alertas regulatórios) |
 | `docs/analysis.md` | Arquitetura ETL, endpoints, fórmulas determinísticas, LGPD e limites OAuth 2.0 |
 | `docs/technical-debt.md` | Matriz formal de dívida técnica, limites arquiteturais do MVP e plano de evolução para produção |
+| `docs/token-efficiency.md` | Guia de navegação do repositório e eficiência de tokens para análise e trabalho com agentes de IA |
 
 ---
 
