@@ -1,7 +1,7 @@
 // Server-only Gemini API client for YouShop Creator Match.
 // Uses process.env.GEMINI_API_KEY exclusively on the server and falls back
 // deterministically when no key is set, rate-limited (429), or temporarily unavailable.
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { buildDeterministicAnalysis } from "./guide";
 import { CHANNEL_LABELS, NICHE_LABELS } from "./labels";
 import type {
@@ -14,6 +14,17 @@ import type {
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const TIMEOUT_MS = 30_000;
+
+export const EXPLAIN_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  required: ["whyMatch", "suggestedAngle", "briefingIdeas", "attentionAndEthics"],
+  properties: {
+    whyMatch: { type: Type.STRING },
+    suggestedAngle: { type: Type.STRING },
+    briefingIdeas: { type: Type.ARRAY, items: { type: Type.STRING } },
+    attentionAndEthics: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+};
 
 export function resolveGeminiApiKey(): string | undefined {
   const key = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
@@ -124,6 +135,8 @@ export async function explainCreator(
       contents: buildExplainPrompt(creator, profile, campaign),
       config: {
         responseMimeType: "application/json",
+        responseSchema: EXPLAIN_RESPONSE_SCHEMA,
+        temperature: 0.2,
       },
     });
     const parsed = parseExplainJson(response.text ?? "");
