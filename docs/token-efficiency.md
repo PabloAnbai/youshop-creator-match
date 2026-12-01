@@ -20,7 +20,7 @@ Start from the map below instead of scanning the entire repository when the task
 | Creator catalog & data adapters | `web/lib/creators.ts`, `web/lib/public-creator-adapter.ts`, `web/lib/profile-store.ts`, `web/lib/client-data.ts`, `web/public/data/` |
 | Pages & UI components | `web/app/page.tsx`, `web/app/analyze/`, `web/components/analyze/`, `web/app/directory/`, `web/app/creators/[slug]/`, `web/components/` |
 | Catalog validation pipeline | `pipeline/validate_catalog.py` |
-| Documentation | `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md` |
+| Documentation | `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md`, `docs/creator-data-onboarding.md` |
 
 ---
 

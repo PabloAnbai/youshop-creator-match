@@ -40,4 +40,4 @@ YouShop Creator Match is an MVP that curates public creator links and analyzes a
 - ETL and OAuth: `web/lib/etl/` (`providers/`, `schemas.ts`, `http-client.ts`), routes `web/app/api/oauth/[platform]/`.
 - Creator data: `web/lib/creators.ts`, `public-creator-adapter.ts`, `profile-store.ts`, `client-data.ts`; data in `web/public/data/`.
 - Pages: home `web/app/page.tsx`, `web/app/analyze/` (UI in `web/components/analyze/`), `web/app/directory/`, `web/app/creators/[slug]/`; shared UI in `web/components/`.
-- Docs: `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md`, `docs/token-efficiency.md`.
+- Docs: `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md`, `docs/token-efficiency.md`, `docs/creator-data-onboarding.md`.
