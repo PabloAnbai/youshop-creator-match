@@ -1,71 +1,92 @@
-# Eficiência de Tokens e Navegação do Repositório
+# Token Efficiency & AI-Assisted Engineering Guide
 
-Este documento orienta desenvolvedores e agentes de IA que forem analisar ou trabalhar no **YouShop Creator Match** a reduzir o consumo desnecessário de contexto/tokens durante leitura de código, buscas e validações.
+This document defines repository navigation standards, context hygiene rules, and best practices for engineers and AI coding agents analyzing or contributing to **YouShop Creator Match**. Its goal is to maximize implementation accuracy while minimizing unnecessary token consumption, context bloat, and latency.
 
-As regras operacionais equivalentes para agentes já estão registradas na seção **Token efficiency** de [`AGENTS.md`](../AGENTS.md).
+Operational rules enforced automatically for coding agents are maintained in the **Token efficiency** section of [`AGENTS.md`](../AGENTS.md).
 
 ---
 
-## 1. Mapa do código
+## 1. Repository Code Map
 
-Comece pelo mapa abaixo em vez de varrer o repositório inteiro quando a tarefa já indicar uma área ou funcionalidade:
+Start from the map below instead of scanning the entire repository when the task already specifies a feature, route, or module:
 
-| Área | Arquivos principais |
+| Domain | Primary Files & Directories |
 |---|---|
-| Ranking e contratos compartilhados | `web/lib/match.ts`, `web/lib/types.ts`, `web/lib/labels.ts` |
-| Explicações com Gemini e rate limit | `web/lib/gemini.ts`, `web/lib/guide.ts`, `web/lib/rate-limit.ts`, `web/app/api/explain/` |
-| Análise do YouTube | `web/lib/youtube-data.ts`, `web/lib/creator-analysis.ts`, `web/lib/creator-semantic.ts`, `web/app/api/analyze/youtube/` |
-| Resolução de identidade e busca | `web/lib/identity-resolution.ts`, `web/app/api/creators/search/` |
-| ETL e OAuth | `web/lib/etl/providers/`, `web/lib/etl/schemas.ts`, `web/lib/etl/http-client.ts`, `web/app/api/oauth/[platform]/` |
-| Dados e catálogo de creators | `web/lib/creators.ts`, `web/lib/public-creator-adapter.ts`, `web/lib/profile-store.ts`, `web/lib/client-data.ts`, `web/public/data/` |
-| Páginas e UI | `web/app/page.tsx`, `web/app/analyze/`, `web/components/analyze/`, `web/app/directory/`, `web/app/creators/[slug]/`, `web/components/` |
-| Pipeline de catálogo | `pipeline/validate_catalog.py` |
-| Documentação | `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md` |
+| Ranking & shared contracts | `web/lib/match.ts`, `web/lib/types.ts`, `web/lib/labels.ts` |
+| Gemini explanations & rate limiting | `web/lib/gemini.ts`, `web/lib/guide.ts`, `web/lib/rate-limit.ts`, `web/app/api/explain/` |
+| YouTube analysis pipeline | `web/lib/youtube-data.ts`, `web/lib/creator-analysis.ts`, `web/lib/creator-semantic.ts`, `web/app/api/analyze/youtube/` |
+| Identity resolution & search | `web/lib/identity-resolution.ts`, `web/app/api/creators/search/` |
+| ETL & OAuth integrations | `web/lib/etl/providers/`, `web/lib/etl/schemas.ts`, `web/lib/etl/http-client.ts`, `web/app/api/oauth/[platform]/` |
+| Creator catalog & data adapters | `web/lib/creators.ts`, `web/lib/public-creator-adapter.ts`, `web/lib/profile-store.ts`, `web/lib/client-data.ts`, `web/public/data/` |
+| Pages & UI components | `web/app/page.tsx`, `web/app/analyze/`, `web/components/analyze/`, `web/app/directory/`, `web/app/creators/[slug]/`, `web/components/` |
+| Catalog validation pipeline | `pipeline/validate_catalog.py` |
+| Documentation | `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md` |
 
 ---
 
-## 2. Arquivos e diretórios que não devem ser lidos
+## 2. Files and Directories Excluded from Context
 
-Evite abrir ou incluir no contexto de LLMs arquivos gerados, dependências ou caches:
+Do not read generated artifacts, dependency trees, or local caches into an LLM context window:
 
-- `web/package-lock.json` (~250 KB, ~60k tokens por leitura). Quando precisar consultar a versão de uma dependência, extraia apenas o campo necessário via script curto em vez de ler o arquivo.
-- `web/node_modules/` — exceto os guias específicos em `web/node_modules/next/dist/docs/` quando houver alteração em APIs ou configuração do Next.js 16 (conforme `web/AGENTS.md`).
-- `web/.next/` — artefatos de build.
-- `.venv/`, `.cache/`, `.pytest_cache/`, `__pycache__/` — ambientes e caches locais do pipeline Python.
-- `kaiky/` — pasta local ignorada pelo Git.
+- **`web/package-lock.json`** (~250 KB, ~60k tokens per full read). When inspecting a dependency version or resolution entry, extract only the target field with a short script rather than reading the file.
+- **`web/node_modules/`** — except for targeted Next.js 16 reference guides under `web/node_modules/next/dist/docs/` when modifying Next.js APIs or configuration (per `web/AGENTS.md`).
+- **`web/.next/`** — compiled Next.js build output.
+- **`.venv/`, `.cache/`, `.pytest_cache/`, `__pycache__/`** — local Python virtual environments and caches.
+- **`kaiky/`** — local untracked reference directory.
 
 ---
 
-## 3. Arquivos grandes do código-fonte
+## 3. Working with Large Source Files
 
-Os arquivos abaixo concentram mais volume de código/dados no repositório:
+The following files represent the highest token density in the source tree:
 
 - `web/lib/creator-analysis.ts` (~29 KB)
 - `web/lib/identity-resolution.ts` (~29 KB)
 - `web/lib/etl/providers/youtube-provider.ts` (~23 KB)
 - `web/public/data/public-creators.json` (~18 KB)
 
-**Recomendação:** busque primeiro o símbolo, função ou chave desejada (por exemplo, via busca textual) e leia apenas o intervalo de linhas relevante em vez de carregar o arquivo inteiro.
+**Guideline:** Search for the target symbol, function, or JSON key first, then read only the relevant line range instead of loading the entire file.
 
 ---
 
-## 4. Verificação incremental e controle de saída
+## 4. Incremental Verification & Output Control
 
-- **Durante a iteração**, execute apenas os testes do módulo alterado:
+- **During iteration**, run only the test suite covering the modified module:
   ```bash
-  cd web && node --import ./test/ts-hooks.mjs --test lib/<modulo>.test.ts
+  cd web && node --import ./test/ts-hooks.mjs --test lib/<module>.test.ts
   ```
-- **Antes de finalizar**, execute a validação completa uma única vez:
+- **Before finalizing**, run the full validation gate once:
   ```bash
   cd web && npm test && npm run lint && npm run build
   ```
-- **Saídas longas:** limite a saída de comandos extensos (por exemplo, `| tail -40`) e exiba o log completo apenas em caso de falha.
+- **Trim verbose command output:** Pipe long logs (e.g., `| tail -40`) and inspect full output only when a command fails.
 
 ---
 
-## 5. Boas práticas ao trabalhar com agentes de código
+## 5. Improving AI-Assisted Implementation Workflows
 
-- **Defina escopo explícito:** indique o arquivo ou módulo, o objetivo da mudança e o critério de conclusão.
-- **Evite exploração especulativa:** quando o escopo estiver ambíguo, esclareça com uma pergunta objetiva antes de inspecionar múltiplos diretórios.
-- **Forneça erros diretamente:** ao depurar, cole o stack trace ou a linha da falha no pedido para ir direto à causa.
-- **Mantenha o mapa atualizado:** se mover ou criar módulos relevantes, atualize o mapa de código aqui e em [`AGENTS.md`](../AGENTS.md).
+Effective collaboration with AI coding agents relies on precision, bounded context, and repeatable engineering discipline:
+
+### 5.1 Scope Tasks Explicitly
+Provide concrete boundaries up front so the agent moves directly to implementation instead of spending turns exploring the repository. A well-scoped task specifies:
+- **Target files or domain** (e.g., `web/lib/match.ts` and `web/lib/match.test.ts`).
+- **Expected behavior or change** in 1–2 concise sentences.
+- **Acceptance criteria** (e.g., specific unit tests passing or schema contract preserved).
+- **Verification scope** (e.g., targeted tests during iteration, full build once at the end).
+
+### 5.2 Maintain Context Window Hygiene
+- **One task per session:** Start a fresh conversation once a task is complete. Every turn re-sends prior context, so long multi-topic threads compound token cost and degrade focus.
+- **Compact long sessions:** When a complex task spans many turns, compact or summarize the thread before moving to the next phase.
+- **Clarify before exploring:** If requirements are ambiguous, resolve the ambiguity with a single targeted question rather than speculatively reading multiple directories.
+
+### 5.3 Match Model Capability to Task Complexity
+Allocate reasoning-heavy models where architectural judgment matters, and faster, lower-cost models for bounded edits:
+- **Lightweight/fast models:** Copy updates, CSS/layout tweaks, mechanical refactors, and quick repository lookups.
+- **High-reasoning models:** Multi-module refactors, identity resolution logic, ETL/API contract changes, and root-cause debugging.
+- **Multi-agent or deep-planning modes:** Reserve for large, cross-cutting initiatives where parallelization or exhaustive verification justifies the higher token budget.
+
+### 5.4 Lead with Evidence When Debugging
+When investigating a failure, include the exact stack trace, failing test name, HTTP status, or line number in the initial prompt. Providing observed output eliminates exploratory reproduction steps.
+
+### 5.5 Keep Agent Instructions Synchronized
+Treat [`AGENTS.md`](../AGENTS.md) and this guide as living architecture artifacts. Whenever modules are added, moved, or deprecated, update the code map in both files so human contributors and AI agents remain aligned.
