@@ -23,3 +23,21 @@ YouShop Creator Match is an MVP that curates public creator links and analyzes a
 ## Creator catalog
 - `pipeline/validate_catalog.py` uses only the Python standard library.
 - If changing its source data or generation logic, regenerate `web/public/data/campaigns.json` and validate `web/public/data/public-creators.json`, then verify IDs and schema consistency.
+
+## Token efficiency
+- Start from the code map below; do not scan the whole repository when the task names files or an area.
+- Never read `web/package-lock.json`, `web/node_modules/` (except the Next.js docs above), `web/.next/`, `.venv/`, `.cache/`, or `kaiky/`. Query lockfile facts with a short script instead.
+- Large files (`web/lib/creator-analysis.ts`, `identity-resolution.ts`, `etl/providers/youtube-provider.ts`, `public/data/*.json`): search first, then read only the relevant line ranges.
+- While iterating, run only affected tests: `cd web && node --import ./test/ts-hooks.mjs --test lib/<name>.test.ts`. Run the full check once before finishing.
+- Trim long command output (e.g. `| tail -40`); show full logs only on failure.
+- Ask one clarifying question instead of exploring when scope is ambiguous.
+
+### Code map
+- Ranking: `web/lib/match.ts`; shared types: `web/lib/types.ts`; labels: `web/lib/labels.ts`.
+- Gemini explain: `web/lib/gemini.ts`, `web/lib/guide.ts`, route `web/app/api/explain/`; rate limit: `web/lib/rate-limit.ts`.
+- YouTube analysis: `web/lib/youtube-data.ts`, `creator-analysis.ts`, `creator-semantic.ts`, route `web/app/api/analyze/youtube/`.
+- Identity resolution: `web/lib/identity-resolution.ts`; creator search route `web/app/api/creators/search/`.
+- ETL and OAuth: `web/lib/etl/` (`providers/`, `schemas.ts`, `http-client.ts`), routes `web/app/api/oauth/[platform]/`.
+- Creator data: `web/lib/creators.ts`, `public-creator-adapter.ts`, `profile-store.ts`, `client-data.ts`; data in `web/public/data/`.
+- Pages: home `web/app/page.tsx`, `web/app/analyze/` (UI in `web/components/analyze/`), `web/app/directory/`, `web/app/creators/[slug]/`; shared UI in `web/components/`.
+- Docs: `docs/architecture.md`, `docs/data.md`, `docs/analysis.md`, `docs/technical-debt.md`, `docs/vision.md`, `docs/token-efficiency.md`, `docs/creator-data-onboarding.md`.
