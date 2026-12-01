@@ -47,6 +47,7 @@ flowchart LR
   - Miniaturas: até 3 imagens oficiais `*.ytimg.com` (HTTPS com validação de redirecionamento e limite de 1 MB cada).
 - Quando `campaignId` da YouShop é informado, cruza o resultado com a campanha (produto físico/digital, ticket, comissão, checklist CONAR `#publi` e notas operacionais de prevenção de chargeback/estorno).
 - Resiliência HTTP (`web/lib/etl/http-client.ts`): `fetch` assíncrono nativo com `AbortSignal.timeout` e **Exponential Backoff com Jitter** em falhas transitórias (`429` respeitando `Retry-After`, `500`, `502`, `503`, `504`), sem repetir erros `400/401/403/404`.
+- **Sem fallback de coleta no YouTube:** se `YOUTUBE_API_KEY` estiver ausente, a cota diária for excedida ou a API falhar, o endpoint retorna erro explícito (`503`, `429`, `502` ou `504`) e não gera estimativas artificiais. O fallback lexical substitui apenas a camada semântica do Gemini quando os dados reais do YouTube já foram coletados.
 
 ---
 
@@ -90,7 +91,8 @@ As contagens são observações da API, não previsões de vendas. Um outlier po
 - O Gemini recebe títulos/descrições dos vídeos, até 80 comentários públicos **sem identificador de autor** e até 3 miniaturas.
 - A aplicação calcula contagens e percentuais de sentimento/temas a partir dos índices retornados, nunca a partir de números inventados pelo modelo.
 - **Proibição de inferência sensível/demográfica:** a análise não infere idade, gênero, etnia, religião, saúde, orientação sexual ou política. Interesses sugeridos são exclusivamente temáticos e agregados.
-- **Consentimento explícito:** a tela `/analyze` exige confirmação de autorização/base legal antes de enviar dados ao servidor. Nenhum comentário ou miniatura é armazenado.
+- **Consentimento explícito e limites de privacidade:** a tela `/analyze` exige confirmação declaratória de autorização/base legal antes de enviar dados ao servidor. Nenhum comentário ou miniatura é armazenado. A minimização atual omite identificadores de autor, mas ainda não aplica redação automática de PII mencionado no corpo do texto enviado ao Gemini (rastreado em `TD-12` em [`technical-debt.md`](./technical-debt.md)).
+- **Limites do modo fallback lexical (`buildDeterministicSemanticFallback`):** quando o Gemini não está disponível, a classificação usa correspondência simples de palavras-chave sobre os dados coletados da YouTube API — não interpreta contexto ou ironia, não reconhece objetos em miniaturas (`thumbnailsAnalyzed: 0`) e não realiza detecção de temas sensíveis. Quando não há comentários públicos coletados ou classificados, a interface sinaliza indisponibilidade em vez de exibir percentuais zerados.
 
 ---
 

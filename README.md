@@ -113,8 +113,16 @@ Acesse `http://localhost:3000`.
 
 ## Limites, governança e cuidados éticos
 
-- **Zero métricas inventadas:** dados ausentes ou ocultos (ex.: inscritos ocultos) são preservados como `null` / `"Não disponível"`.
+### Guardrails intencionais (ética e LGPD)
+- **Zero métricas inventadas:** dados ausentes ou ocultos (ex.: inscritos ocultos) são preservados como `null` / `"Não disponível"`; o app não estima vendas, cliques ou GMV.
 - **Privacidade (LGPD):** comentários são minimizados no servidor, sem coletar nomes ou IDs de autores, e não são persistidos pelo app.
 - **Sem inferência demográfica ou sensível:** insights de público são estritamente temáticos e agregados.
 - **Resolução de Identidade responsável (LGPD):** correlação multi-rede baseada em sinais públicos auditáveis (cross-links declarados, `@handle`, Jaro-Winkler e trava anti-homônimo), proibindo biometria facial (LGPD Art. 11), scraping OSINT (Sherlock) e fingerprinting oculto; titularidade jurídica e repasses exigem OAuth 2.0 + KYC.
 - **Revisão humana obrigatória:** pontuações determinísticas e saídas de IA apoiam a decisão; contratação, aprovação de roteiro (`#publi` / CONAR) e metas comissionadas exigem validação humana.
+
+### Limitações conhecidas do MVP
+- **Plataformas e métricas:** apenas a YouTube Data API v3 possui coleta ativa (Instagram e TikTok dependem de aprovação de app e OAuth 2.0 por creator); não há telemetria de conversão/GMV nem histórico diário de visualizações.
+- **Amostra e fallback:** cada análise cobre até 20 vídeos recentes, até 80 comentários públicos e até 3 miniaturas; no modo fallback lexical (sem Gemini), não há leitura visual de miniaturas nem detecção de temas sensíveis.
+- **Catálogo e operação:** o diretório tem 45 links públicos estáticos em JSON (31 creators únicos na home), cujo score reflete apenas aderência de categoria/plataforma; não há banco de dados, autenticação de analistas nem rate limit/cache distribuído.
+
+A matriz completa de limitações técnicas, prioridades (`P0`/`P1`/`P2`) e mitigações para produção está em [`docs/technical-debt.md`](./docs/technical-debt.md); os limites de amostragem e contrato de dados estão em [`docs/analysis.md`](./docs/analysis.md) e [`docs/data.md`](./docs/data.md).

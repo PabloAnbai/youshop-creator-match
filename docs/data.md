@@ -18,6 +18,10 @@ O catálogo tem 45 registros, 15 em cada plataforma. Algumas pessoas aparecem em
 
 Os testes verificam contagem, formato, correspondência entre @ e URL e data. Isso não comprova que cada conta pertence à pessoa listada. Até uma checagem de identidade baseada em fontes confiáveis, o catálogo não deve ser descrito como totalmente verificado.
 
+### Limites do catálogo estático
+- O diretório é um arquivo JSON estático mantido manualmente (atualizações exigem commit e deploy) e não possui monitoramento automático de links quebrados (`checkedAt` registra apenas a última revisão manual).
+- O score determinístico exibido na home (`web/lib/match.ts`) mede exclusivamente aderência cadastral de categoria/nicho e plataformas listadas; não mede alcance, engajamento ou potencial de conversão. Os limites técnicos e evoluções planejadas estão centralizados em [`technical-debt.md`](./technical-debt.md).
+
 ## Análise dinâmica do YouTube
 
 `web/app/api/analyze/youtube` consulta a YouTube Data API v3 no momento da solicitação. `web/lib/creator-analysis.ts` calcula medianas de views, engajamento público, views/dia e sinais relativos a inscritos a partir das contagens realmente retornadas pela API.
